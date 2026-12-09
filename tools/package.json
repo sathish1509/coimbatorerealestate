@@ -1,0 +1,25 @@
+{
+  "name": "coimbatore-realestate-tools",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrate": "node migrate.js",
+    "seed": "node seed.js",
+    "check-env": "node check-env.js",
+    "create-admin": "node create-admin.js",
+    "list-orphans": "node list-orphan-storage.js",
+    "check-dist": "node check-dist.js",
+    "api-security-check": "node api-security-check.js",
+    "get-test-token": "node get-test-token.js",
+    "check-leaks": "node check-public-leaks.js",
+    "test:paths": "node test-storage-paths.js",
+    "test:csv": "node test-csv-export.js",
+    "rename-storage": "node rename-predictable-storage.js",
+    "preflight": "node preflight.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "pg": "^8.13.1"
+  }
+}

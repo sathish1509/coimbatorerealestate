@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Property details</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width:390px;height:1240px;box-sizing:border-box;background:#FAF8F3;color:#1B1F1D;font-family:Inter,sans-serif;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px">
+<a href="#" style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;color:{{green}}">Sathish Lands</a>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#12332A" stroke-width="1.8" stroke-linecap="round" role="img" aria-label="Menu"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+</div>
+<div style="height:260px;background:linear-gradient(135deg,#7E9A86,#2F5443);position:relative">
+<span style="position:absolute;top:16px;left:20px;background:#FAF8F3;color:{{green}};font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px">Available</span>
+<span style="position:absolute;bottom:16px;right:20px;background:rgba(18,51,42,.85);color:#FAF8F3;font-size:12px;padding:6px 12px;border-radius:999px">1 / 6</span>
+</div>
+<div style="padding:24px 20px;display:flex;flex-direction:column;gap:20px;flex:1">
+<div>
+<div style="font-size:13px;color:#5E6A64">[Area], Coimbatore</div>
+<h1 style="margin:4px 0 0;font-family:'Cormorant Garamond',serif;font-weight:600;font-size:32px;line-height:1.1">5 Cent Residential Land</h1>
+</div>
+<div style="background:#fff;border:1px solid #E7E2D6;border-radius:16px;padding:20px;display:flex;justify-content:space-between;align-items:flex-end">
+<div><div style="font-size:12px;color:#5E6A64">Price per cent</div><div style="font-size:26px;font-weight:600;color:{{green}}">₹ [price]</div></div>
+<div style="text-align:right"><div style="font-size:12px;color:#5E6A64">Total</div><div style="font-size:18px;font-weight:600">₹ [total]</div></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div style="background:#F2EEE3;border-radius:12px;padding:14px"><div style="font-size:12px;color:#5E6A64">Area</div><div style="font-size:15px;font-weight:600;margin-top:2px">5 cents</div></div>
+<div style="background:#F2EEE3;border-radius:12px;padding:14px"><div style="font-size:12px;color:#5E6A64">Type</div><div style="font-size:15px;font-weight:600;margin-top:2px">Residential</div></div>
+<div style="background:#F2EEE3;border-radius:12px;padding:14px"><div style="font-size:12px;color:#5E6A64">Road access</div><div style="font-size:15px;font-weight:600;margin-top:2px">[Yes / width]</div></div>
+<div style="background:#F2EEE3;border-radius:12px;padding:14px"><div style="font-size:12px;color:#5E6A64">Documents</div><div style="font-size:15px;font-weight:600;margin-top:2px">Verified</div></div>
+</div>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#5E6A64">[Description, nearby schools, hospitals and bus stop.]</p>
+<div>
+<div style="height:150px;border-radius:16px;background:#DCE3DA;display:flex;align-items:center;justify-content:center;color:#5E6A64;font-size:13px">[Embedded map]</div>
+<a href="#" style="display:block;margin-top:12px;text-align:center;border:1px solid {{green}};color:{{green}};padding:14px;border-radius:999px;font-weight:600;font-size:14px">Get directions</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600">Enquire about this land</div>
+<label style="font-size:13px;color:#5E6A64">Name<input type="text" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></label>
+<label style="font-size:13px;color:#5E6A64">Phone<input type="tel" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></label>
+<button style="background:{{green}};color:#FAF8F3;border:0;padding:16px;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer">Send enquiry</button>
+</div>
+</div>
+<div style="display:flex;gap:12px;padding:14px 20px;border-top:1px solid #E7E2D6;background:#FAF8F3">
+<a href="#" style="flex:1;text-align:center;border:1px solid {{green}};color:{{green}};padding:14px;border-radius:999px;font-weight:600;font-size:14px">Call</a>
+<a href="#" style="flex:1;text-align:center;background:{{gold}};color:#12332A;padding:14px;border-radius:999px;font-weight:600;font-size:14px">WhatsApp</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"green":{"editor":"color","default":"#12332A"},"gold":{"editor":"color","default":"#B08D4A"},"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+return { green: this.props.green ?? '#12332A', gold: this.props.gold ?? '#B08D4A' };
+}
+}
+</script>
+</body>
+</html>

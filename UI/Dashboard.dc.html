@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin dashboard</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="display:flex;min-height:720px;background:#FAF8F3;color:#1B1F1D;font-family:Inter,sans-serif">
+<div style="width:220px;flex-shrink:0;background:{{green}};color:#C9D3CD;padding:28px 20px;display:flex;flex-direction:column;gap:6px;font-size:14px">
+<div style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;color:#FAF8F3;margin-bottom:24px">Sathish Lands</div>
+<a href="#" style="background:rgba(250,248,243,.12);color:#FAF8F3;padding:12px 14px;border-radius:10px;font-weight:500">Dashboard</a>
+<a href="#" style="padding:12px 14px">Properties</a>
+<a href="#" style="padding:12px 14px">Enquiries</a>
+<a href="#" style="padding:12px 14px">Site visits</a>
+<a href="#" style="padding:12px 14px">Settings</a>
+</div>
+<div style="flex:1;padding:32px 40px;display:flex;flex-direction:column;gap:28px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+<h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:36px">Good morning</h1>
+<a href="#" style="background:{{gold}};color:#12332A;padding:12px 22px;border-radius:999px;font-size:14px;font-weight:600">+ Add property</a>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px">
+<div style="background:#fff;border:1px solid #E7E2D6;border-radius:14px;padding:18px"><div style="font-size:12px;color:#5E6A64">Total lands</div><div style="font-size:28px;font-weight:600;color:{{green}};margin-top:4px">3</div></div>
+<div style="background:#fff;border:1px solid #E7E2D6;border-radius:14px;padding:18px"><div style="font-size:12px;color:#5E6A64">Available</div><div style="font-size:28px;font-weight:600;color:{{green}};margin-top:4px">2</div></div>
+<div style="background:#fff;border:1px solid #E7E2D6;border-radius:14px;padding:18px"><div style="font-size:12px;color:#5E6A64">New enquiries</div><div style="font-size:28px;font-weight:600;color:{{green}};margin-top:4px">4</div></div>
+<div style="background:#fff;border:1px solid #E7E2D6;border-radius:14px;padding:18px"><div style="font-size:12px;color:#5E6A64">Visits this week</div><div style="font-size:28px;font-weight:600;color:{{green}};margin-top:4px">2</div></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px">
+<div style="background:#fff;border:1px solid #E7E2D6;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px">
+<div style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600">Needs action today</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #EFEADD"><div><div style="font-size:14px;font-weight:600">Call Ravi · Seller</div><div style="font-size:12px;color:#5E6A64">New enquiry · [Area]</div></div><a href="#" style="font-size:13px;color:{{green}};font-weight:600">Call</a></div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #EFEADD"><div><div style="font-size:14px;font-weight:600">Follow up with Mani · Buyer</div><div style="font-size:12px;color:#9A3B2E">Overdue by 2 days</div></div><a href="#" style="font-size:13px;color:{{green}};font-weight:600">Call</a></div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #EFEADD"><div><div style="font-size:14px;font-weight:600">Update price · 8 cent plot</div><div style="font-size:12px;color:#5E6A64">Not edited in 30+ days</div></div><a href="#" style="font-size:13px;color:{{green}};font-weight:600">Edit</a></div>
+</div>
+<div style="background:#fff;border:1px solid #E7E2D6;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px">
+<div style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600">Upcoming site visits</div>
+<div style="display:flex;gap:16px;align-items:center;padding:12px 0;border-top:1px solid #EFEADD"><div style="background:#F2EEE3;border-radius:10px;padding:8px 12px;text-align:center;font-size:12px;color:#5E6A64">Sat<div style="font-size:18px;font-weight:600;color:{{green}}">6</div></div><div style="flex:1"><div style="font-size:14px;font-weight:600">Ravi · Seller</div><div style="font-size:12px;color:#5E6A64">10:00 AM · [Location]</div></div><a href="#" style="font-size:13px;color:{{green}};font-weight:600">Directions</a></div>
+<div style="display:flex;gap:16px;align-items:center;padding:12px 0;border-top:1px solid #EFEADD"><div style="background:#F2EEE3;border-radius:10px;padding:8px 12px;text-align:center;font-size:12px;color:#5E6A64">Sun<div style="font-size:18px;font-weight:600;color:{{green}}">7</div></div><div style="flex:1"><div style="font-size:14px;font-weight:600">Mani · Buyer</div><div style="font-size:12px;color:#5E6A64">4:00 PM · 8 cent corner plot</div></div><a href="#" style="font-size:13px;color:{{green}};font-weight:600">Directions</a></div>
+</div>
+</div>
+<div style="background:#fff;border:1px solid #E7E2D6;border-radius:16px;padding:24px">
+<div style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;margin-bottom:14px">Seller pipeline</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px">
+<span style="background:{{green}};color:#FAF8F3;padding:8px 14px;border-radius:999px">New · 1</span>
+<span style="background:#F2EEE3;padding:8px 14px;border-radius:999px">Contacted</span>
+<span style="background:#F2EEE3;padding:8px 14px;border-radius:999px">Visit scheduled</span>
+<span style="background:#F2EEE3;padding:8px 14px;border-radius:999px">Visited</span>
+<span style="background:#F2EEE3;padding:8px 14px;border-radius:999px">Documents verified</span>
+<span style="background:#F2EEE3;padding:8px 14px;border-radius:999px">Listed</span>
+</div>
+</div>
+<div style="font-size:12px;color:#5E6A64">Sample data for layout only.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"green":{"editor":"color","default":"#12332A"},"gold":{"editor":"color","default":"#B08D4A"},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return { green: this.props.green ?? '#12332A', gold: this.props.gold ?? '#B08D4A' };
+}
+}
+</script>
+</body>
+</html>

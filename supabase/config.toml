@@ -1,0 +1,14 @@
+# Supabase local development configuration
+# Test phone numbers allow OTP sign-in during local/staging testing without sending real SMS.
+
+[auth]
+enable_signup = true
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+
+[auth.sms.test_otp]
+"919999999999" = "123456"
+"919843011204" = "123456"
+

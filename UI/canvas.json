@@ -1,0 +1,338 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1180,
+      "title": "Home (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "Property.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 390,
+      "h": 1240,
+      "title": "Property details (phone)"
+    },
+    {
+      "file": "Dashboard.dc.html",
+      "x": 0,
+      "y": 1300,
+      "w": 1280,
+      "h": 720,
+      "title": "Admin dashboard (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "Properties.dc.html",
+      "x": 0,
+      "y": 2140,
+      "w": 1280,
+      "h": 900,
+      "title": "Properties list (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "Sell.dc.html",
+      "x": 1360,
+      "y": 2140,
+      "w": 390,
+      "h": 1180,
+      "title": "Contact / sell your land (phone)"
+    },
+    {
+      "file": "Enquiries.dc.html",
+      "x": 0,
+      "y": 3160,
+      "w": 1280,
+      "h": 700,
+      "title": "Admin enquiries (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "AddProperty.dc.html",
+      "x": 0,
+      "y": 3980,
+      "w": 1280,
+      "h": 900,
+      "title": "Admin add property (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "Login.dc.html",
+      "x": 0,
+      "y": 5000,
+      "w": 1280,
+      "h": 600,
+      "title": "Admin login (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "HomeM.dc.html",
+      "x": 0,
+      "y": 5800,
+      "w": 390,
+      "h": 2000,
+      "title": "Home (phone)"
+    },
+    {
+      "file": "PropertiesM.dc.html",
+      "x": 470,
+      "y": 5800,
+      "w": 390,
+      "h": 1560,
+      "title": "Properties (phone)"
+    },
+    {
+      "file": "AboutM.dc.html",
+      "x": 940,
+      "y": 5800,
+      "w": 390,
+      "h": 1180,
+      "title": "About (phone)"
+    },
+    {
+      "file": "ContactM.dc.html",
+      "x": 1410,
+      "y": 5800,
+      "w": 390,
+      "h": 1120,
+      "title": "Contact (phone)"
+    },
+    {
+      "file": "PropertyL.dc.html",
+      "x": 0,
+      "y": 7920,
+      "w": 1280,
+      "h": 1200,
+      "title": "Property details (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "AboutL.dc.html",
+      "x": 1360,
+      "y": 7920,
+      "w": 1280,
+      "h": 820,
+      "title": "About (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "ContactL.dc.html",
+      "x": 2720,
+      "y": 7920,
+      "w": 1280,
+      "h": 820,
+      "title": "Contact (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "DashM.dc.html",
+      "x": 0,
+      "y": 9240,
+      "w": 390,
+      "h": 1120,
+      "title": "Admin dashboard (phone)"
+    },
+    {
+      "file": "EnquiriesM.dc.html",
+      "x": 470,
+      "y": 9240,
+      "w": 390,
+      "h": 1000,
+      "title": "Admin enquiries (phone)"
+    },
+    {
+      "file": "VisitsM.dc.html",
+      "x": 940,
+      "y": 9240,
+      "w": 390,
+      "h": 900,
+      "title": "Admin site visits (phone)"
+    },
+    {
+      "file": "PropsM.dc.html",
+      "x": 1410,
+      "y": 9240,
+      "w": 390,
+      "h": 900,
+      "title": "Admin properties (phone)"
+    },
+    {
+      "file": "LoginM.dc.html",
+      "x": 1880,
+      "y": 9240,
+      "w": 390,
+      "h": 700,
+      "title": "Admin login (phone)"
+    },
+    {
+      "file": "AddNoticeM.dc.html",
+      "x": 2350,
+      "y": 9240,
+      "w": 390,
+      "h": 420,
+      "title": "Add property on phone"
+    },
+    {
+      "file": "PropsL.dc.html",
+      "x": 0,
+      "y": 10500,
+      "w": 1280,
+      "h": 700,
+      "title": "Admin properties (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "VisitsL.dc.html",
+      "x": 1360,
+      "y": 10500,
+      "w": 1280,
+      "h": 700,
+      "title": "Admin site visits (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "SettingsL.dc.html",
+      "x": 0,
+      "y": 11320,
+      "w": 1280,
+      "h": 900,
+      "title": "Admin settings (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "PrivacyL.dc.html",
+      "x": 1360,
+      "y": 11320,
+      "w": 1280,
+      "h": 900,
+      "title": "Privacy policy (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "SettingsM.dc.html",
+      "x": 0,
+      "y": 12340,
+      "w": 390,
+      "h": 860,
+      "title": "Admin settings (phone)"
+    },
+    {
+      "file": "PrivacyM.dc.html",
+      "x": 470,
+      "y": 12340,
+      "w": 390,
+      "h": 1280,
+      "title": "Privacy policy (phone)"
+    },
+    {
+      "file": "LoginL.dc.html",
+      "x": 0,
+      "y": 13740,
+      "w": 1280,
+      "h": 760,
+      "title": "Visitor login (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "SignupL.dc.html",
+      "x": 1360,
+      "y": 13740,
+      "w": 1280,
+      "h": 900,
+      "title": "Visitor sign up (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "ForgotL.dc.html",
+      "x": 2720,
+      "y": 13740,
+      "w": 1280,
+      "h": 560,
+      "title": "Forgot password (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "AccountL.dc.html",
+      "x": 0,
+      "y": 14760,
+      "w": 1280,
+      "h": 760,
+      "title": "My account (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "SavedL.dc.html",
+      "x": 1360,
+      "y": 14760,
+      "w": 1280,
+      "h": 760,
+      "title": "Saved lands (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "ProfileL.dc.html",
+      "x": 2720,
+      "y": 14760,
+      "w": 1280,
+      "h": 820,
+      "title": "Profile (laptop)",
+      "expand": "fill"
+    },
+    {
+      "file": "VLoginM.dc.html",
+      "x": 0,
+      "y": 15700,
+      "w": 390,
+      "h": 860,
+      "title": "Visitor login (phone)"
+    },
+    {
+      "file": "VSignupM.dc.html",
+      "x": 470,
+      "y": 15700,
+      "w": 390,
+      "h": 1160,
+      "title": "Visitor sign up (phone)"
+    },
+    {
+      "file": "VForgotM.dc.html",
+      "x": 940,
+      "y": 15700,
+      "w": 390,
+      "h": 560,
+      "title": "Forgot password (phone)"
+    },
+    {
+      "file": "AccountM.dc.html",
+      "x": 1410,
+      "y": 15700,
+      "w": 390,
+      "h": 980,
+      "title": "My account (phone)"
+    },
+    {
+      "file": "SavedM.dc.html",
+      "x": 1880,
+      "y": 15700,
+      "w": 390,
+      "h": 900,
+      "title": "Saved lands (phone)"
+    },
+    {
+      "file": "ProfileM.dc.html",
+      "x": 2350,
+      "y": 15700,
+      "w": 390,
+      "h": 980,
+      "title": "Profile (phone)"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

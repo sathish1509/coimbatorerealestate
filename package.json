@@ -1,0 +1,22 @@
+{
+  "name": "sathish-lands-workspace",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "preview": "npm --prefix client run preview",
+    "migrate": "npm --prefix tools run migrate",
+    "seed": "npm --prefix tools run seed",
+    "check-env": "npm --prefix tools run check-env",
+    "create-admin": "npm --prefix tools run create-admin",
+    "list-orphans": "npm --prefix tools run list-orphans",
+    "check-dist": "npm --prefix tools run check-dist",
+    "api-security-check": "npm --prefix tools run api-security-check",
+    "get-test-token": "npm --prefix tools run get-test-token",
+    "check-leaks": "npm --prefix tools run check-leaks",
+    "test:paths": "npm --prefix tools run test:paths",
+    "test:csv": "npm --prefix tools run test:csv",
+    "rename-storage": "npm --prefix tools run rename-storage",
+    "preflight": "npm --prefix tools run preflight"
+  }
+}

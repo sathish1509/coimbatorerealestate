@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+client/node_modules/
+tools/node_modules/
+
+# Build & cache outputs
+dist/
+client/dist/
+.vite/
+client/.vite/
+*.tsbuildinfo
+
+# Environment & key files
+.env
+.env.*
+!.env.example
+client/.env
+client/.env.*
+!client/.env.example
+tools/.env
+tools/.env.*
+!tools/.env.example
+*.pem
+*.key

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add property</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="display:flex;min-height:900px;background:#FAF8F3;color:#1B1F1D;font-family:Inter,sans-serif">
+<div style="width:220px;flex-shrink:0;background:#12332A;color:#C9D3CD;padding:28px 20px;display:flex;flex-direction:column;gap:6px;font-size:14px">
+<div style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;color:#FAF8F3;margin-bottom:24px">Sathish Lands</div>
+<a href="#" style="padding:12px 14px">Dashboard</a>
+<a href="#" style="background:rgba(250,248,243,.12);color:#FAF8F3;padding:12px 14px;border-radius:10px;font-weight:500">Properties</a>
+<a href="#" style="padding:12px 14px">Enquiries</a><a href="#" style="padding:12px 14px">Site visits</a><a href="#" style="padding:12px 14px">Settings</a>
+</div>
+<div style="flex:1;padding:32px 40px;min-width:0;max-width:880px;display:flex;flex-direction:column;gap:22px">
+<h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:36px">Add property</h1>
+<label style="font-size:13px;color:#5E6A64">Title<input type="text" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></label>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+<label style="font-size:13px;color:#5E6A64">Location<input type="text" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></label>
+<label style="font-size:13px;color:#5E6A64">Land area<input type="text" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></label>
+<label style="font-size:13px;color:#5E6A64">Unit<select style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"><option>Cent</option><option>Acre</option><option>Sq.ft</option></select></label>
+<label style="font-size:13px;color:#5E6A64">Price per unit (₹)<input type="text" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></label>
+</div>
+<div style="background:#F2EEE3;border-radius:12px;padding:14px 18px;font-size:14px;color:#5E6A64">Total price (calculated): <b style="color:#12332A">₹ [area × price]</b></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+<label style="font-size:13px;color:#5E6A64">Type<select style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"><option>Residential</option><option>Agricultural</option><option>Commercial</option></select></label>
+<label style="font-size:13px;color:#5E6A64">Latitude<input type="text" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></label>
+<label style="font-size:13px;color:#5E6A64">Longitude<input type="text" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></label>
+</div>
+<label style="font-size:13px;color:#5E6A64">Paste Google Maps link (fills latitude and longitude)<input type="text" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></label>
+<label style="font-size:13px;color:#5E6A64">Description<textarea rows="4" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></textarea></label>
+<div style="border:1.5px dashed #B9B19C;border-radius:16px;padding:36px;text-align:center;font-size:14px;color:#5E6A64">Drop photos here or choose files. Drag to reorder; the first is the cover.</div>
+<label style="font-size:13px;color:#5E6A64">YouTube video link (optional)<input type="text" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:14px;border:1px solid #D8D2C3;border-radius:12px;font-size:15px;background:#fff"></label>
+<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+<label style="font-size:14px"><input type="checkbox"> Publish on website</label>
+<button style="background:#12332A;color:#FAF8F3;border:0;padding:14px 32px;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer">Save property</button>
+<span style="font-size:13px;color:#5E6A64">Saved as draft until published.</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
