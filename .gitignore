@@ -5,10 +5,15 @@ tools/node_modules/
 
 # Build & cache outputs
 dist/
+dist-public/
+dist-admin/
 client/dist/
+client/dist-public/
+client/dist-admin/
 .vite/
 client/.vite/
 *.tsbuildinfo
+*.log
 
 # Environment & key files
 .env
