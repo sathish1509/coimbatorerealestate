@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import pg from 'pg';
+import { VIEW_RETENTION_MONTHS } from '../client/src/shared/config/timing.js';
 
 dotenv.config();
 
@@ -12,7 +13,7 @@ async function main() {
   const pool = new pg.Pool({ connectionString: databaseUrl, ssl: { rejectUnauthorized: false } });
   try {
     const { rows } = await pool.query('select public.cleanup_old_property_views() as deleted');
-    console.log(`Deleted ${rows[0]?.deleted ?? 0} property_views older than 18 months.`);
+    console.log(`Deleted ${rows[0]?.deleted ?? 0} property_views older than ${VIEW_RETENTION_MONTHS} months.`);
   } finally {
     await pool.end();
   }

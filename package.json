@@ -19,11 +19,14 @@
     "list-orphans": "npm --prefix tools run list-orphans",
     "check-dist": "npm --prefix tools run check-dist",
     "check-split": "npm --prefix tools run check-split",
+    "check-session-config": "npm --prefix tools run check-session-config",
     "api-security-check": "npm --prefix tools run api-security-check",
     "get-test-token": "npm --prefix tools run get-test-token",
     "check-leaks": "npm --prefix tools run check-leaks",
     "test:paths": "npm --prefix tools run test:paths",
     "test:csv": "npm --prefix tools run test:csv",
+    "test:timing": "npm --prefix tools run test:timing",
+    "test:session": "npm --prefix tools run test:session",
     "rename-storage": "npm --prefix tools run rename-storage",
     "preflight": "npm --prefix tools run preflight"
   }
