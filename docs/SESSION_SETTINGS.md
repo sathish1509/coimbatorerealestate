@@ -40,13 +40,44 @@ All frontend timing rules live in [client/src/shared/config/timing.js](file:///f
 | User / Layer | Trigger | Threshold / Value | Source |
 |---|---|---|---|
 | **Customer (Public App)** | Idle inactivity | Never (`null`) | `CUSTOMER_IDLE_LOGOUT_MINUTES = null` (`timing.js`) |
-| **Customer (Public App)** | Days since last full OTP login | `30` days | `CUSTOMER_SESSION_MAX_DAYS = 30` (`timing.js`) |
-| **Customer (Public App)** | Refresh token fails / revoked | Immediately (`Session ended, please sign in again`) | `authService` / `useAuth` |
-| **Customer (Public App)** | Role or phone changes in session | Immediately (`Please sign in again to continue`) | `useAuth` |
-| **Customer (Public App)** | Sign-out in another browser tab | Immediately (synced via `BroadcastChannel` + `storage`) | `useAuth` |
-| **Admin (Admin App)** | Inactivity (pointer, key, scroll, touch) | Warning at `29m` (`60`s countdown), sign-out at `30`m (paused during uploads) | `ADMIN_IDLE_TIMEOUT_MINUTES = 30`, `ADMIN_IDLE_WARNING_SECONDS = 60` (`timing.js`) |
-| **Admin (Admin App)** | Absolute time since login | `12` hours (forces re-login + TOTP MFA) | `ADMIN_SESSION_MAX_HOURS = 12` (`timing.js`) |
-| **Admin (Admin App)** | MFA assurance drops to `aal1` | Immediately redirected to `/mfa-verify` | `AdminRoute` + `useAdminAuth` |
-| **Admin (Admin App)** | Non-admin / customer session | Signed out immediately with generic error | `adminAuthService` |
+| **Customer (Public App)** | Days since last full OTP login | `30` days (or if `sl_customer_login_at_v1` is missing, non-numeric, or >60s in the future) | `CUSTOMER_SESSION_MAX_DAYS = 30` (`timing.js`, `authService.js`) |
+| **Customer (Public App)** | Refresh token fails (`TOKEN_REFRESHED` with no session) | Immediately (`Session ended, please sign in again`) | `useAuth.js` |
+| **Customer (Public App)** | Role or phone changes in session | Immediately (`Please sign in again to continue`) | `useAuth.js` |
+| **Customer (Public App)** | Sign-out in another public tab | Immediately (synced via `sl-public-auth-sync` / `sl_public_signout_ping_v1`; never affects admin) | `authService.js` + `useAuth.js` |
+| **Admin (Admin App)** | Inactivity (`pointerdown`, `mousemove`, `keydown`, `scroll`, `touchstart`) | Warning at `29m` (`60`s countdown), sign-out at `30`m (paused during uploads) | `ADMIN_IDLE_TIMEOUT_MINUTES = 30`, `ADMIN_IDLE_WARNING_SECONDS = 60` (`timing.js`) |
+| **Admin (Admin App)** | Absolute time since login | `12` hours (forces re-login + TOTP MFA; or if `sl_admin_login_at_v1` is exceeded) | `ADMIN_SESSION_MAX_HOURS = 12` (`timing.js`, `AdminProviders.jsx`) |
+| **Admin (Admin App)** | Sign-out in another admin tab | Immediately (synced via `sl-admin-auth-sync` / `sl_admin_signout_ping_v1`; never affects public) | `adminAuthService.js` + `useAdminAuth.js` |
+| **Admin (Admin App)** | MFA assurance drops to `aal1` when factor is enrolled | UI redirects to `/mfa-verify`; DB `public.is_admin()` blocks all admin reads & RPCs | `AdminRoute.jsx` + `016_admin_mfa_aal2.sql` |
+| **Admin (Admin App)** | Non-admin / customer session | Signed out immediately with generic error (`Invalid email or password.`) | `adminAuthService.js` |
 | **Cloudflare Access** | Access cookie expires | `12` hours (recommended) | Cloudflare Zero Trust Dashboard |
+
+---
+
+## 4. Break-Glass Admin MFA Recovery (Local Laptop Only)
+
+If you lose your authenticator device:
+1. Run `npm run break-glass-mfa` (`tools/break-glass-unenroll-mfa.js`) from your laptop with `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `ADMIN_EMAIL` in `tools/.env`.
+2. This deletes all enrolled MFA factors for `ADMIN_EMAIL` using the service-role key. Once no verified factor exists in `auth.mfa_factors`, `public.is_admin()` allows `aal1` login again.
+3. Alternatively, `npm run create-admin` (`tools/create-admin.js`) provisions or restores an admin profile.
+4. Sign in immediately at `https://admin.coimbatorerealestate.live/login` and re-enrol TOTP MFA in **Settings**.
+
+---
+
+## 5. What Is Enforced Where
+
+| Rule / Control | Browser-only | Supabase-enforced | Cloudflare-enforced | Database-enforced (Postgres / RLS) |
+|---|---|---|---|---|
+| **OTP expiry (`300s`) & 6-digit code** | Shows `"Code valid for 5 minutes"` | Issues & expires OTP tokens | — | — |
+| **OTP resend cooldown (`60s`)** | Countdown button (`OTP_RESEND_SECONDS`) | SMS / OTP rate limit | — | — |
+| **Wrong OTP lock (`5` attempts)** | Locks Verify after 5 wrong codes (`OTP_MAX_WRONG_ATTEMPTS`) | Auth brute-force / rate limits | — | — |
+| **Turnstile CAPTCHA** | Renders widget, resets per attempt (`TURNSTILE_TOKEN_SINGLE_USE`) | Verifies `captchaToken` with Turnstile Secret Key | Serves & validates Turnstile challenge | — |
+| **Customer 30-day session cap** | Checks `sl_customer_login_at_v1` (`CUSTOMER_SESSION_MAX_DAYS`) | JWT expiry (`3600s`) & refresh token rotation | — | — |
+| **Pending action (`30m` expiry & user match)** | `sl_pending_action_v1` (`PENDING_ACTION_MAX_MINUTES`) | — | — | — |
+| **Public/Admin session isolation** | Separate `storageKey` (`sl-public-auth` vs `sl-admin-auth`) & separate sync channels | — | Separate Cloudflare Pages origins | `public.is_admin()` rejects non-admin `profiles.role` |
+| **Admin idle (`30m`) & 12h absolute cap** | `AdminProviders` timers & warning modal | Optional plan-level session limits | Cloudflare Access session duration | — |
+| **Admin role & MFA (`aal2`)** | `AdminRoute` & `adminAuthService` | Issues `aal1` vs `aal2` JWT claims | Cloudflare Access email allow-list + `.pages.dev` protection | `public.is_admin()` requires `role = 'admin'` AND `aal = 'aal2'` when a factor is enrolled |
+| **Private tables & admin RPCs** | Omitted from `dist-public` (`check-split.js`) | — | — | RLS & `SECURITY DEFINER` RPCs (`property_private_*`, `price_history`, `enquiry_admin_data`, `customer_admin_data`) |
+| **View deduplication (`60m`)** | Mock mode only (`VIEW_DEDUPE_MINUTES`) | — | — | `record_property_view` RPC enforces 60-min dedupe in Postgres |
+| **Security headers & noindex** | `<meta name="robots" content="noindex,nofollow">` | — | `_headers` (`CSP`, `X-Frame-Options`, `X-Robots-Tag`, `Referrer-Policy`) | — |
+
 

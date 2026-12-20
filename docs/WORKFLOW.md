@@ -27,7 +27,7 @@
 3. On the OTP screen, the user sees `"Code valid for 5 minutes"` (`OTP_EXPIRY_SECONDS = 300`) and a `60`s resend countdown (`OTP_RESEND_SECONDS = 60`).
 4. After `5` wrong attempts (`OTP_MAX_WRONG_ATTEMPTS = 5`) or an expired code, verification locks for that code and the user must tap **Send a new code** (with a fresh Turnstile check).
 5. Returning customers without a `customer_profiles` row are prompted for their name and Buy/Sell purpose before continuing.
-6. Customers stay signed in across browser restarts (`CUSTOMER_IDLE_LOGOUT_MINUTES = null`), up to `30` days from their last full OTP login (`CUSTOMER_SESSION_MAX_DAYS = 30`). Signing out in one tab signs out all open tabs of the public app.
+6. Customers stay signed in across browser restarts (`CUSTOMER_IDLE_LOGOUT_MINUTES = null`), up to `30` days from their last full OTP login (`CUSTOMER_SESSION_MAX_DAYS = 30`). If `sl_customer_login_at_v1` is missing, non-numeric, or edited into the future, the app forces a new OTP login. Signing out in one public tab signs out all open public tabs (`sl-public-auth-sync`).
 
 ---
 
@@ -48,10 +48,10 @@
 ## 7. Admin Path (Cloudflare Access → Password → MFA → Role Check)
 1. **Cloudflare Access** gates both `admin.coimbatorerealestate.live` and the admin `*.pages.dev` URL before the app loads.
 2. **Sign in (`/login`)**: Email + password + Turnstile. Immediately checks `profiles.role === 'admin'`; any non-admin (including a customer account) is signed out and shown `"Invalid email or password."`.
-3. **TOTP MFA (`/mfa-verify`)**: When TOTP MFA is enabled in **Settings**, `AdminRoute` requires `aal2` on every admin route. If assurance drops to `aal1`, the user is redirected to `/mfa-verify`.
+3. **TOTP MFA (`/mfa-verify` + Database)**: When TOTP MFA is enabled in **Settings**, `AdminRoute` requires `aal2` on every admin route AND Postgres `public.is_admin()` (`016_admin_mfa_aal2.sql`) requires `auth.jwt() ->> 'aal' = 'aal2'` whenever a verified factor exists in `auth.mfa_factors`. If assurance drops to `aal1`, the database returns 0 admin rows / denies admin RPCs and the UI redirects to `/mfa-verify`. Break-glass recovery: `npm run break-glass-mfa` from your laptop using `SUPABASE_SERVICE_ROLE_KEY`.
 4. **Idle timeout**: Activity (`pointerdown`, `mousemove`, `keydown`, `scroll`, `touchstart`) resets the `30`-minute timer (`ADMIN_IDLE_TIMEOUT_MINUTES = 30`). At `60` seconds before sign-out (`ADMIN_IDLE_WARNING_SECONDS = 60`), a warning modal offers **Stay signed in**. The idle timer pauses while a photo or logo upload is running.
-5. **Absolute cap**: After `12` hours from login (`ADMIN_SESSION_MAX_HOURS = 12`), the admin is signed out even if active and must re-authenticate (including MFA).
-6. **Separate storage**: Public (`sl-public-auth`) and Admin (`sl-admin-auth`) use separate `storageKey` values so sessions never mix.
+5. **Absolute cap & session end**: After `12` hours from login (`ADMIN_SESSION_MAX_HOURS = 12`), the admin is signed out even if active and must re-authenticate (including MFA). Unexpected session expiry shows `"Your session ended"` while keeping unsaved form state in React memory (never written to `localStorage`/`sessionStorage`).
+6. **Separate storage & tab sync**: Public (`sl-public-auth`, `sl-public-auth-sync`) and Admin (`sl-admin-auth`, `sl-admin-auth-sync`) use separate `storageKey` and tab-sync channels so sessions and sign-outs never mix.
 
 ---
 
@@ -120,6 +120,6 @@
 
 ---
 
-## 15. Manual Dashboard Steps
-See [docs/DEPLOYMENT.md](file:///f:/coimbatore-realestate/docs/DEPLOYMENT.md) and [docs/SESSION_SETTINGS.md](file:///f:/coimbatore-realestate/docs/SESSION_SETTINGS.md) for the exact Cloudflare Pages, Cloudflare Access, Cloudflare Turnstile, and Supabase Authentication settings.
+## 15. Manual Dashboard Steps & Enforcement Matrix
+See [docs/DEPLOYMENT.md](file:///f:/coimbatore-realestate/docs/DEPLOYMENT.md) and [docs/SESSION_SETTINGS.md](file:///f:/coimbatore-realestate/docs/SESSION_SETTINGS.md) (including the **What Is Enforced Where** table) for the exact Cloudflare Pages, Cloudflare Access, Cloudflare Turnstile, Supabase Authentication, and Postgres RLS enforcement layers.
 
