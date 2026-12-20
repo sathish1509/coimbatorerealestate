@@ -4,9 +4,16 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev": "vite --config vite.public.config.js",
+    "dev:public": "vite --config vite.public.config.js",
+    "dev:admin": "vite --config vite.admin.config.js",
+    "build": "npm run build:all",
+    "build:public": "vite build --config vite.public.config.js",
+    "build:admin": "vite build --config vite.admin.config.js",
+    "build:all": "npm run build:public && npm run build:admin",
+    "preview": "vite preview --config vite.public.config.js",
+    "preview:public": "vite preview --config vite.public.config.js",
+    "preview:admin": "vite preview --config vite.admin.config.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

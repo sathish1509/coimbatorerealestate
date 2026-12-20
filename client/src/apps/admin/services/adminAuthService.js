@@ -1,0 +1,213 @@
+import { IS_MOCK_MODE } from '@/shared/config/env';
+import { USER_ROLES } from '@/shared/config/constants';
+import { supabaseClient } from '@/shared/lib/supabaseClient';
+import { adminMockStore } from '@/apps/admin/services/adminMockStore';
+
+const GENERIC_LOGIN_ERROR = 'Invalid email or password.';
+const authListeners = new Set();
+
+function notifyMockAuth(session) {
+  authListeners.forEach((cb) => cb(session));
+}
+
+const mockAuthImpl = {
+  async getSessionAndRole() {
+    const session = adminMockStore.getSession();
+    return { user: session?.user || null, role: session?.role || null };
+  },
+  onAuthChange(callback) {
+    authListeners.add(callback);
+    return () => authListeners.delete(callback);
+  },
+  async adminSignIn(email, password) {
+    // DUMMY: Mock admin credentials for Demo Mode only
+    if (email.trim().toLowerCase() === 'admin@example.com' && password === 'admin123') {
+      const session = {
+        user: { id: 'mock-admin-1', email: 'admin@example.com' },
+        role: USER_ROLES.ADMIN,
+      };
+      adminMockStore.setSession(session);
+      const mfa = adminMockStore.getMfaState();
+      if (mfa.enabled) {
+        adminMockStore.setMfaState({ ...mfa, verified: false });
+      }
+      notifyMockAuth(session);
+      return { user: session.user, error: null };
+    }
+    return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
+  },
+  async signOut() {
+    adminMockStore.setSession(null);
+    const mfa = adminMockStore.getMfaState();
+    if (mfa.enabled) {
+      adminMockStore.setMfaState({ ...mfa, verified: false });
+    }
+    notifyMockAuth(null);
+  },
+  async getMfaStatus() {
+    const mfa = adminMockStore.getMfaState();
+    return {
+      currentLevel: mfa.enabled && !mfa.verified ? 'aal1' : 'aal2',
+      nextLevel: mfa.enabled ? 'aal2' : 'aal1',
+      factors: mfa.enabled ? [{ id: mfa.factorId || 'mock-totp-1', status: 'verified', friendly_name: 'Demo TOTP' }] : [],
+      error: null,
+    };
+  },
+  async enrollTotp() {
+    return {
+      id: 'mock-totp-1',
+      totp: {
+        qr_code: '',
+        secret: 'JBSWY3DPEHPK3PXP',
+        uri: 'otpauth://totp/CoimbatoreAdmin:admin@example.com?secret=JBSWY3DPEHPK3PXP&issuer=CoimbatoreAdmin',
+      },
+      error: null,
+    };
+  },
+  async verifyTotpEnrollment(factorId, code) {
+    if (!/^\d{6}$/.test(String(code || '').trim())) {
+      return { error: { message: 'Enter a valid 6-digit code.' } };
+    }
+    adminMockStore.setMfaState({ enabled: true, factorId, verified: true });
+    return { error: null };
+  },
+  async verifyTotpChallenge(_factorId, code) {
+    if (!/^\d{6}$/.test(String(code || '').trim())) {
+      return { error: { message: 'Invalid verification code.' } };
+    }
+    const mfa = adminMockStore.getMfaState();
+    adminMockStore.setMfaState({ ...mfa, verified: true });
+    return { error: null };
+  },
+  async unenrollTotp() {
+    adminMockStore.setMfaState({ enabled: false, factorId: null, verified: false });
+    return { error: null };
+  },
+};
+
+const realAuthImpl = {
+  async getSessionAndRole() {
+    if (!supabaseClient) return { user: null, role: null };
+    const { data } = await supabaseClient.auth.getSession();
+    const user = data?.session?.user || null;
+    if (!user) return { user: null, role: null };
+
+    const { data: profile } = await supabaseClient
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (profile?.role !== USER_ROLES.ADMIN) {
+      await supabaseClient.auth.signOut();
+      return { user: null, role: null };
+    }
+
+    return { user, role: USER_ROLES.ADMIN };
+  },
+  onAuthChange(callback) {
+    if (!supabaseClient) return () => {};
+    const {
+      data: { subscription },
+    } = supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+      const user = session?.user || null;
+      if (!user) {
+        callback({ user: null, role: null });
+        return;
+      }
+      const { data: profile } = await supabaseClient
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (profile?.role !== USER_ROLES.ADMIN) {
+        await supabaseClient.auth.signOut();
+        callback({ user: null, role: null });
+        return;
+      }
+
+      callback({ user, role: USER_ROLES.ADMIN });
+    });
+    return () => subscription.unsubscribe();
+  },
+  async adminSignIn(email, password, captchaToken) {
+    if (!supabaseClient) return { user: null, error: { message: 'Supabase not configured.' } };
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email,
+      password,
+      options: captchaToken ? { captchaToken } : undefined,
+    });
+    if (error || !data.user) {
+      return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
+    }
+    const { data: profile, error: profileErr } = await supabaseClient
+      .from('profiles')
+      .select('role')
+      .eq('id', data.user.id)
+      .maybeSingle();
+
+    if (profileErr || profile?.role !== USER_ROLES.ADMIN) {
+      await supabaseClient.auth.signOut();
+      return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
+    }
+    return { user: data.user, error: null };
+  },
+  async signOut() {
+    if (supabaseClient) await supabaseClient.auth.signOut();
+  },
+  async getMfaStatus() {
+    if (!supabaseClient) {
+      return { currentLevel: 'aal1', nextLevel: 'aal1', factors: [], error: { message: 'Supabase not configured.' } };
+    }
+    const [{ data: aalData, error: aalErr }, { data: factorsData, error: factorsErr }] = await Promise.all([
+      supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel(),
+      supabaseClient.auth.mfa.listFactors(),
+    ]);
+    return {
+      currentLevel: aalData?.currentLevel || 'aal1',
+      nextLevel: aalData?.nextLevel || 'aal1',
+      factors: (factorsData?.totp || []).filter((f) => f.status === 'verified'),
+      error: aalErr || factorsErr || null,
+    };
+  },
+  async enrollTotp() {
+    if (!supabaseClient) return { id: null, totp: null, error: { message: 'Supabase not configured.' } };
+    const { data, error } = await supabaseClient.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: 'Admin Authenticator',
+    });
+    return { id: data?.id || null, totp: data?.totp || null, error };
+  },
+  async verifyTotpEnrollment(factorId, code) {
+    if (!supabaseClient) return { error: { message: 'Supabase not configured.' } };
+    const { data: chal, error: chalErr } = await supabaseClient.auth.mfa.challenge({ factorId });
+    if (chalErr) return { error: chalErr };
+    const { error } = await supabaseClient.auth.mfa.verify({
+      factorId,
+      challengeId: chal.id,
+      code: String(code || '').trim(),
+    });
+    return { error };
+  },
+  async verifyTotpChallenge(factorId, code) {
+    if (!supabaseClient) return { error: { message: 'Supabase not configured.' } };
+    const { data: chal, error: chalErr } = await supabaseClient.auth.mfa.challenge({ factorId });
+    if (chalErr) return { error: chalErr };
+    const { error } = await supabaseClient.auth.mfa.verify({
+      factorId,
+      challengeId: chal.id,
+      code: String(code || '').trim(),
+    });
+    return { error };
+  },
+  async unenrollTotp(factorId) {
+    if (!supabaseClient) return { error: { message: 'Supabase not configured.' } };
+    const { error } = await supabaseClient.auth.mfa.unenroll({ factorId });
+    return { error };
+  },
+};
+
+export const adminAuthService =
+  import.meta.env.DEV && IS_MOCK_MODE ? mockAuthImpl : realAuthImpl;
+
