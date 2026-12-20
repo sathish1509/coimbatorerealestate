@@ -1,53 +1,45 @@
 # Coimbatore Real Estate
 
-Production-grade land-marketing website for Coimbatore, Tamil Nadu, organized by **business domain**.
+Production-grade land-marketing platform for Coimbatore, Tamil Nadu, split into two isolated frontend builds (**Public** and **Admin**) sharing common UI/domain utilities.
 
 ## Tech Stack
-- **Frontend (`client/`)**: React 18, Vite 6, Tailwind CSS v4 (plain JSX), React Router v7, `react-helmet-async`, `browser-image-compression`, `lucide-react`, Cloudflare Turnstile.
-- **Backend (`supabase/`)**: Supabase Auth (Phone SMS OTP + Turnstile for customers; Email + Password for admin), Postgres with Row Level Security (RLS), and Storage (`property-photos`).
-- **Local Tooling (`tools/`)**: Local-only migration & seed scripts (`migrate.js`, `seed.js`); never shipped to the browser.
+- **Frontend (`client/`)**: React 18, Vite 6 (separate `vite.public.config.js` and `vite.admin.config.js`), Tailwind CSS v4 (plain JSX), React Router v7, `react-helmet-async`, `browser-image-compression`, `lucide-react`, Cloudflare Turnstile.
+- **Backend (`supabase/`)**: Supabase Auth (Phone SMS OTP + Turnstile for customers on the public app; Email + Password + Turnstile + TOTP MFA for admin on the admin app), Postgres with Row Level Security (RLS), and Storage (`property-photos`).
+- **Local Tooling (`tools/`)**: Local-only migration, seed, and split-verification scripts (`migrate.js`, `seed.js`, `check-dist.js`, `check-split.js`, `preflight.js`); never shipped to the browser.
 
-## Quick Setup & Switching from Mock to Live
-1. `cd client && npm install` and `cd ../tools && npm install`
-2. Run `npm run check-env` to see which variables in `client/.env` and `tools/.env` are still dummy.
-3. Run `npm run dev` (starts in `VITE_APP_MODE=mock` with localStorage demo data).
-4. To go live:
-   - Create a Supabase project, fill `client/.env` and `tools/.env` with real values, and set `VITE_APP_MODE=live`.
-   - Run `npm run migrate` (applies `001`–`008` in order; skips `004_seed.sql`).
-   - Run `npm run create-admin` to create the admin user and set `profiles.role = 'admin'`.
-   - Configure Phone Auth, SMS provider keys, DLT template, test numbers, and Turnstile Secret Key in the Supabase Dashboard.
-   - See [GO_LIVE_NEEDS.md](file:///f:/coimbatore-realestate/GO_LIVE_NEEDS.md) for the complete step-by-step launch checklist.
+## Project Structure
 ```text
 repo-root/
   README.md
-  docs/                  architecture, database, auth-flow, deployment, go-live-checklist
-  supabase/migrations/   001_schema.sql .. 004_seed.sql
-  tools/                 local-only DB migration & seed scripts
+  docs/                         architecture, database, auth-flow, DEPLOYMENT, go-live-checklist
+  supabase/migrations/          001_schema.sql .. 008_*.sql
+  tools/                        local-only DB migration, seed & build-verification scripts
   client/
+    vite.public.config.js       public build -> dist-public (port 5173)
+    vite.admin.config.js        admin build  -> dist-admin  (port 5174)
+    eslint.config.js            forbids public/shared from importing apps/admin
     src/
-      app/               App.jsx, router.jsx (lazy admin/account), AppProviders, route guards
-      config/            business.js, constants.js, env.js
-      lib/               supabaseClient, formatters, validators, linkBuilders, imageCompression
-      services/          domain data access (real Supabase + mock localStorage)
-      features/          properties, enquiries, visits, customers, admin, content
-      components/        ui/ and layout/
-      hooks/             useAuth, useMediaQuery, useDebounce
-      styles/            index.css, tokens.js
+      apps/public/              public entry (main.jsx, router, PublicProviders, index.html, public/)
+      apps/admin/               admin entry  (main.jsx, router, AdminProviders, pages, services, index.html, public/)
+      shared/                   shared ui, layout, config, hooks, lib, styles, public features & services
 ```
 
 ## Run in Mock Mode (Zero Keys Required)
 ```bash
 npm --prefix client install
-npm run dev
+npm run dev:public   # http://localhost:5173
+npm run dev:admin    # http://localhost:5174
 ```
-- **Customer OTP**: any valid 10-digit Indian mobile (`6–9...`) accepts `123456`.
-- **Admin**: `admin@example.com` / `admin123`.
-- **Note**: Production builds (`npm run build`) never fall back to mock mode.
+- **Customer OTP (Public)**: any valid 10-digit Indian mobile (`6–9...`) accepts `123456`.
+- **Admin (Admin app)**: `admin@example.com` / `admin123`.
+- **Note**: Production builds (`npm run build:public`, `npm run build:admin`, `npm run build:all`) never fall back to mock mode.
 
-## Connect Supabase
-1. Copy `client/.env.example` → `client/.env` and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_TURNSTILE_SITE_KEY`.
-2. Run migrations in `supabase/migrations/` in order (see `supabase/README.md`).
+## Verification & Preflight
+- `npm run check-env`: verify `client/.env` and `tools/.env`.
+- `npm run build:all`: build both `client/dist-public` and `client/dist-admin` (with live-mode build gate).
+- `npm run check-dist`: scan both `dist-public` and `dist-admin` for secrets or demo credentials.
+- `npm run check-split`: verify `dist-public` contains zero admin chunks, routes, or internal fields.
+- `npm run preflight`: run env check, `build:all`, `check-dist`, and `check-split`.
 
-## Build & Deploy to Cloudflare Pages
-- **Build command**: `npm --prefix client install && npm run build`
-- **Output directory**: `client/dist` (includes `public/_redirects` for SPA routing)
+## Deployment
+See [docs/DEPLOYMENT.md](file:///f:/coimbatore-realestate/docs/DEPLOYMENT.md) for the two Cloudflare Pages project configurations (`coimbatore-realestate` and `coimbatore-realestate-admin`).

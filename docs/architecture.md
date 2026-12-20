@@ -1,26 +1,17 @@
 # Architecture
 
-The client application is organized by **business domain** (`features/`), with strict unidirectional dependencies:
+The client application is split into two isolated apps (**Public** and **Admin**) sharing common UI, config, hooks, and public-safe services:
 
 ```text
-app/ (router, providers, guards)
-  └── features/<domain>/ (pages, domain components, index.js)
-        ├── components/ (ui/, layout/)
-        ├── hooks/ (shared hooks)
-        ├── services/ (real Supabase + mock localStorage behind one interface)
-        ├── lib/ (pure helpers: formatters, validators, imageCompression, supabaseClient)
-        └── config/ (business.js, constants.js, env.js)
+client/src/
+  apps/public/    Public storefront & customer portal (main.jsx, router, PublicProviders, index.html, public/)
+  apps/admin/     Owner-only admin workspace (main.jsx, router, AdminProviders, AdminRoute, pages, components, services, lib, index.html, public/)
+  shared/         Shared UI, layout, config, hooks, lib, styles, public features & public-safe services
 ```
 
 ## Rules
-- **Feature isolation**: Features only import from another feature via its public `index.js` barrel.
-- **Thin pages**: Pages compose components and call hooks; all data access lives in `services/`.
-- **Lazy admin isolation**: `app/router.jsx` loads `features/admin/*` and `AccountPage` via `React.lazy()`, so public visitors never download admin code.
-- **No mock mode in production**: `config/env.js` sets `IS_MOCK_MODE = !import.meta.env.PROD && ...`.
-- **No secrets in client**: `tools/` holds `DATABASE_URL` and local scripts; `client/` only uses public `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_TURNSTILE_SITE_KEY`.
-
-
-
-
-
-
+- **Strict public/admin isolation**: `client/eslint.config.js` (`no-restricted-imports`) and `tools/check-split.js` enforce that `src/apps/public/` and `src/shared/` never import from `src/apps/admin/`.
+- **Separate builds & origins**: `vite.public.config.js` outputs `client/dist-public`; `vite.admin.config.js` outputs `client/dist-admin`. Cross-site links read `VITE_SITE_URL`, `VITE_PUBLIC_SITE_URL`, and `VITE_ADMIN_URL` (no hardcoded domains).
+- **Separate auth storage**: Public and Admin Supabase clients use distinct `auth.storageKey` values (`sl-public-auth` vs `sl-admin-auth`) so sessions never mix.
+- **No mock mode in production**: `shared/config/env.js` sets `IS_MOCK_MODE = import.meta.env.DEV && APP_MODE === 'mock'`, and `vite.shared.js` blocks production builds if `VITE_APP_MODE !== 'live'` or dummy values are present.
+- **No secrets in client**: `tools/` holds `DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and local scripts; `client/` only uses public `VITE_*` variables.
