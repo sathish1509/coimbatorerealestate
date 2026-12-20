@@ -6,7 +6,41 @@ import { adminMockStore } from '@/apps/admin/services/adminMockStore';
 
 const GENERIC_LOGIN_ERROR = 'Invalid email or password.';
 const ADMIN_LOGIN_AT_KEY = 'sl_admin_login_at_v1';
+const ADMIN_AUTH_SYNC_CHANNEL = 'sl-admin-auth-sync';
+const ADMIN_SIGNOUT_PING_KEY = 'sl_admin_signout_ping_v1';
 const authListeners = new Set();
+
+export function broadcastAdminSignOut() {
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(ADMIN_AUTH_SYNC_CHANNEL);
+      ch.postMessage({ type: 'SIGN_OUT', at: Date.now() });
+      ch.close();
+    }
+    localStorage.setItem(ADMIN_SIGNOUT_PING_KEY, String(Date.now()));
+  } catch {
+    // ignore broadcast errors
+  }
+}
+
+export function subscribeAdminAuthSync(onRemoteSignOut) {
+  const cleanups = [];
+  if (typeof BroadcastChannel !== 'undefined') {
+    const ch = new BroadcastChannel(ADMIN_AUTH_SYNC_CHANNEL);
+    ch.onmessage = (e) => {
+      if (e?.data?.type === 'SIGN_OUT') onRemoteSignOut();
+    };
+    cleanups.push(() => ch.close());
+  }
+  const onStorage = (e) => {
+    if (e.key === ADMIN_SIGNOUT_PING_KEY && e.newValue) {
+      onRemoteSignOut();
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  cleanups.push(() => window.removeEventListener('storage', onStorage));
+  return () => cleanups.forEach((fn) => fn());
+}
 
 export function recordAdminLoginAt(ts = Date.now()) {
   try {
@@ -84,6 +118,7 @@ const mockAuthImpl = {
       adminMockStore.setMfaState({ ...mfa, verified: false });
     }
     notifyMockAuth(null);
+    broadcastAdminSignOut();
   },
   async getMfaStatus() {
     const mfa = adminMockStore.getMfaState();
@@ -204,6 +239,7 @@ const realAuthImpl = {
   async signOut() {
     clearAdminLoginAt();
     if (supabaseClient) await supabaseClient.auth.signOut();
+    broadcastAdminSignOut();
   },
   async getMfaStatus() {
     if (!supabaseClient) {

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { USER_ROLES } from '@/shared/config/constants';
-import { adminAuthService } from '@/apps/admin/services/adminAuthService';
+import {
+  adminAuthService,
+  subscribeAdminAuthSync,
+} from '@/apps/admin/services/adminAuthService';
 
 export function useAdminAuth() {
   const [user, setUser] = useState(null);
@@ -63,9 +66,17 @@ export function useAdminAuth() {
       if (mounted) setLoading(false);
     });
 
+    const unsubSync = subscribeAdminAuthSync(() => {
+      if (!mounted) return;
+      setUser(null);
+      setRole(null);
+      setMfaStatus({ currentLevel: 'aal1', nextLevel: 'aal1', factors: [] });
+    });
+
     return () => {
       mounted = false;
       unsub();
+      unsubSync();
     };
   }, []);
 

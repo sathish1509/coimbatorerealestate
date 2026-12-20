@@ -43,7 +43,8 @@ export function clearCustomerLoginAt() {
 
 export function isCustomerSessionExpired(now = Date.now()) {
   const loginAt = getCustomerLoginAt();
-  if (!loginAt) return false;
+  if (!loginAt) return true;
+  if (loginAt > now + 60_000) return true;
   const maxAgeMs = CUSTOMER_SESSION_MAX_DAYS * 24 * 60 * 60 * 1000;
   return now - loginAt > maxAgeMs;
 }
