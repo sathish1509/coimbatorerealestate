@@ -1,7 +1,13 @@
 import { IS_MOCK_MODE } from '@/shared/config/env';
 import { USER_ROLES } from '@/shared/config/constants';
+import { CUSTOMER_SESSION_MAX_DAYS } from '@/shared/config/timing';
+import { clearPendingAction } from '@/shared/lib/pendingAction';
 import { supabaseClient } from '@/shared/lib/supabaseClient';
 import { mockStore } from '@/shared/services/mockStore';
+
+const CUSTOMER_LOGIN_AT_KEY = 'sl_customer_login_at_v1';
+const AUTH_SYNC_CHANNEL = 'sl-public-auth-sync';
+const AUTH_SIGNOUT_PING_KEY = 'sl_public_signout_ping_v1';
 
 const authListeners = new Set();
 
@@ -9,9 +15,79 @@ function notifyMockAuth(session) {
   authListeners.forEach((cb) => cb(session));
 }
 
+export function recordCustomerLoginAt(ts = Date.now()) {
+  try {
+    localStorage.setItem(CUSTOMER_LOGIN_AT_KEY, String(ts));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getCustomerLoginAt() {
+  try {
+    const raw = localStorage.getItem(CUSTOMER_LOGIN_AT_KEY);
+    const num = Number(raw);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearCustomerLoginAt() {
+  try {
+    localStorage.removeItem(CUSTOMER_LOGIN_AT_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function isCustomerSessionExpired(now = Date.now()) {
+  const loginAt = getCustomerLoginAt();
+  if (!loginAt) return false;
+  const maxAgeMs = CUSTOMER_SESSION_MAX_DAYS * 24 * 60 * 60 * 1000;
+  return now - loginAt > maxAgeMs;
+}
+
+export function broadcastPublicSignOut() {
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(AUTH_SYNC_CHANNEL);
+      ch.postMessage({ type: 'SIGN_OUT', at: Date.now() });
+      ch.close();
+    }
+    localStorage.setItem(AUTH_SIGNOUT_PING_KEY, String(Date.now()));
+  } catch {
+    // ignore broadcast errors
+  }
+}
+
+export function subscribePublicAuthSync(onRemoteSignOut) {
+  const cleanups = [];
+  if (typeof BroadcastChannel !== 'undefined') {
+    const ch = new BroadcastChannel(AUTH_SYNC_CHANNEL);
+    ch.onmessage = (e) => {
+      if (e?.data?.type === 'SIGN_OUT') onRemoteSignOut();
+    };
+    cleanups.push(() => ch.close());
+  }
+  const onStorage = (e) => {
+    if (e.key === AUTH_SIGNOUT_PING_KEY && e.newValue) {
+      onRemoteSignOut();
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  cleanups.push(() => window.removeEventListener('storage', onStorage));
+  return () => cleanups.forEach((fn) => fn());
+}
+
 const mockAuthImpl = {
   async getSessionAndRole() {
     const session = mockStore.getSession();
+    if (session?.user && isCustomerSessionExpired()) {
+      mockStore.setSession(null);
+      clearCustomerLoginAt();
+      return { user: null, role: null, expiredReason: 'max_age' };
+    }
     return { user: session?.user || null, role: session?.role || null };
   },
   onAuthChange(callback) {
@@ -29,6 +105,7 @@ const mockAuthImpl = {
     const user = { id: userId, phone: phoneE164 };
     const session = { user, role: USER_ROLES.CUSTOMER };
     mockStore.setSession(session);
+    recordCustomerLoginAt();
     notifyMockAuth(session);
     return { user, error: null };
   },
@@ -53,12 +130,18 @@ const mockAuthImpl = {
     delete saved[userId];
     mockStore.setSavedMap(saved);
     mockStore.setSession(null);
+    clearCustomerLoginAt();
+    clearPendingAction();
     notifyMockAuth(null);
+    broadcastPublicSignOut();
     return { error: null };
   },
-  async signOut() {
+  async signOut({ preservePending = false } = {}) {
     mockStore.setSession(null);
+    clearCustomerLoginAt();
+    if (!preservePending) clearPendingAction();
     notifyMockAuth(null);
+    broadcastPublicSignOut();
   },
 };
 
@@ -68,6 +151,12 @@ const realAuthImpl = {
     const { data } = await supabaseClient.auth.getSession();
     const user = data?.session?.user || null;
     if (!user) return { user: null, role: null };
+
+    if (isCustomerSessionExpired()) {
+      await supabaseClient.auth.signOut();
+      clearCustomerLoginAt();
+      return { user: null, role: null, expiredReason: 'max_age' };
+    }
 
     const { data: profile } = await supabaseClient
       .from('profiles')
@@ -84,10 +173,16 @@ const realAuthImpl = {
     if (!supabaseClient) return () => {};
     const {
       data: { subscription },
-    } = supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+    } = supabaseClient.auth.onAuthStateChange(async (event, session) => {
       const user = session?.user || null;
       if (!user) {
-        callback({ user: null, role: null });
+        callback({ user: null, role: null, event });
+        return;
+      }
+      if (isCustomerSessionExpired()) {
+        await supabaseClient.auth.signOut();
+        clearCustomerLoginAt();
+        callback({ user: null, role: null, event: 'SESSION_MAX_AGE' });
         return;
       }
       const { data: profile } = await supabaseClient
@@ -98,6 +193,7 @@ const realAuthImpl = {
       callback({
         user,
         role: profile?.role === USER_ROLES.ADMIN ? USER_ROLES.ADMIN : USER_ROLES.CUSTOMER,
+        event,
       });
     });
     return () => subscription.unsubscribe();
@@ -117,6 +213,9 @@ const realAuthImpl = {
       token,
       type: 'sms',
     });
+    if (!error && data?.user) {
+      recordCustomerLoginAt();
+    }
     return { user: data?.user || null, error };
   },
   async getCustomerProfile(userId) {
@@ -130,11 +229,19 @@ const realAuthImpl = {
   async deleteOwnAccount() {
     if (!supabaseClient) return { error: { message: 'Supabase not configured.' } };
     const { error } = await supabaseClient.rpc('delete_own_account');
-    if (!error) await supabaseClient.auth.signOut();
+    if (!error) {
+      await supabaseClient.auth.signOut();
+      clearCustomerLoginAt();
+      clearPendingAction();
+      broadcastPublicSignOut();
+    }
     return { error };
   },
-  async signOut() {
+  async signOut({ preservePending = false } = {}) {
+    clearCustomerLoginAt();
+    if (!preservePending) clearPendingAction();
     if (supabaseClient) await supabaseClient.auth.signOut();
+    broadcastPublicSignOut();
   },
 };
 

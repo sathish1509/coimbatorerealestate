@@ -10,7 +10,7 @@ import { PUBLIC_SITE_URL } from '@/shared/config/env';
 import { ADMIN_BACK_FALLBACKS } from '@/apps/admin/config/adminConstants';
 
 export function AdminSidebar({ children }) {
-  const { settings, showToast, backGuard } = useApp();
+  const { settings, showToast, backGuard, clearAdminMemory } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -35,6 +35,7 @@ export function AdminSidebar({ children }) {
 
   const handleLogout = async () => {
     await authService.signOut();
+    clearAdminMemory?.();
     showToast('Signed out of Admin');
     navigate('/login');
   };

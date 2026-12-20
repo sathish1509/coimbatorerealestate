@@ -35,8 +35,16 @@ export default function AdminAddPropertyPage() {
   const [searchParams] = useSearchParams();
   const fromEnquiryId = searchParams.get('fromEnquiry');
   const navigate = useNavigate();
-  const { properties, adminEnquiries, refreshProperties, refreshAdminEnquiries, showToast, settings } =
-    useApp();
+  const {
+    properties,
+    adminEnquiries,
+    refreshProperties,
+    refreshAdminEnquiries,
+    showToast,
+    settings,
+    beginUpload,
+    endUpload,
+  } = useApp();
 
   const existing = id ? properties.find((p) => p.id === id) : null;
   const sourceEnquiry = fromEnquiryId
@@ -333,16 +341,21 @@ export default function AdminAddPropertyPage() {
       return;
     }
     setUploading(true);
-    for (const file of Array.from(files).slice(0, remaining)) {
-      const { image_url, thumb_url, error } = await propertyService.uploadCompressedPhoto(file);
-      if (error) {
-        showToast('Photo upload failed');
-      } else if (image_url) {
-        markDirty();
-        setImages((prev) => [...prev, { image_url, thumb_url }]);
+    beginUpload?.();
+    try {
+      for (const file of Array.from(files).slice(0, remaining)) {
+        const { image_url, thumb_url, error } = await propertyService.uploadCompressedPhoto(file);
+        if (error) {
+          showToast('Photo upload failed');
+        } else if (image_url) {
+          markDirty();
+          setImages((prev) => [...prev, { image_url, thumb_url }]);
+        }
       }
+    } finally {
+      endUpload?.();
+      setUploading(false);
     }
-    setUploading(false);
   };
 
   const moveImage = (idx, dir) => {

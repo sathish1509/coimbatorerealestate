@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
-import { PUBLIC_PROPERTY_STATUSES } from '@/shared/config/constants';
+import {
+  PRICE_CHANGE_CONFIRM_PERCENT,
+  PUBLIC_PROPERTY_STATUSES,
+} from '@/shared/config/constants';
 import { formatINR, unitLabel } from '@/shared/lib/formatters';
 import { adminPropertyService as propertyService } from '@/apps/admin/services/adminPropertyService';
 
@@ -117,7 +120,10 @@ export function QuickEditSheet({ property, onClose, onSaved, showToast }) {
     }
 
     const oldPrice = Number(property.price_per_unit || 0);
-    if (oldPrice > 0 && Math.abs(numericPrice - oldPrice) / oldPrice > 0.3) {
+    if (
+      oldPrice > 0 &&
+      Math.abs(numericPrice - oldPrice) / oldPrice > PRICE_CHANGE_CONFIRM_PERCENT / 100
+    ) {
       const ok = window.confirm(
         `Change price from ${formatINR(oldPrice)} to ${formatINR(numericPrice)}?`
       );

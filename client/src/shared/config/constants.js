@@ -129,10 +129,16 @@ export const USER_ROLES = {
   CUSTOMER: 'customer',
 };
 
-export const OTP_COOLDOWN_SECONDS = 60;
+import {
+  OTP_RESEND_SECONDS,
+  RECENTLY_VIEWED_MAX,
+} from '@/shared/config/timing';
+
+export * from '@/shared/config/timing';
+export const OTP_COOLDOWN_SECONDS = OTP_RESEND_SECONDS;
+export const MAX_RECENTLY_VIEWED = RECENTLY_VIEWED_MAX;
 export const REQUIRE_LOGIN_TO_VIEW_LAND = true;
 export const MAX_PHOTOS_PER_PROPERTY = 10;
-export const MAX_RECENTLY_VIEWED = 10;
 export const STALE_LISTING_DAYS = 30;
 export const VERIFICATION_STALE_MONTHS = 6;
 export const DRAFT_STALE_DAYS = 7;

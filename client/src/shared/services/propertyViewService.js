@@ -1,9 +1,10 @@
 import { IS_MOCK_MODE } from '@/shared/config/env';
 import { USER_ROLES } from '@/shared/config/constants';
+import { VIEW_DEDUPE_MINUTES } from '@/shared/config/timing';
 import { supabaseClient } from '@/shared/lib/supabaseClient';
 import { mockStore } from '@/shared/services/mockStore';
 
-const DEDUPE_MS = 60 * 60 * 1000;
+const DEDUPE_MS = VIEW_DEDUPE_MINUTES * 60 * 1000;
 
 const mockViewImpl = {
   async recordView(propertyId, source = null, userId = null, role = null) {

@@ -11,9 +11,16 @@ import { propertyService } from '@/shared/services/propertyService';
 import { settingsService } from '@/shared/services/settingsService';
 
 export function PublicProviders({ children }) {
-  const { user } = useAuth();
+  const [toastMessage, setToastMessage] = useState(null);
+  const [backGuard, setBackGuard] = useState(null);
 
-  const [properties, setProperties] = useState([]);
+  const showToast = useCallback((msg) => {
+    setToastMessage(msg);
+    window.clearTimeout(window.__slToast);
+    window.__slToast = window.setTimeout(() => setToastMessage(null), 3200);
+  }, []);
+
+  const { user } = useAuth({ onSessionEnded: showToast });
   const [propertiesLoading, setPropertiesLoading] = useState(true);
   const [propertiesError, setPropertiesError] = useState(null);
 
@@ -27,14 +34,7 @@ export function PublicProviders({ children }) {
   const [userEnquiries, setUserEnquiries] = useState([]);
   const [enquiriesLoading, setEnquiriesLoading] = useState(false);
 
-  const [toastMessage, setToastMessage] = useState(null);
-  const [backGuard, setBackGuard] = useState(null);
-
-  const showToast = useCallback((msg) => {
-    setToastMessage(msg);
-    window.clearTimeout(window.__slToast);
-    window.__slToast = window.setTimeout(() => setToastMessage(null), 3200);
-  }, []);
+  const [properties, setProperties] = useState([]);
 
   const refreshProperties = useCallback(async () => {
     setPropertiesLoading(true);
@@ -92,7 +92,7 @@ export function PublicProviders({ children }) {
   }, []);
 
   const completePendingAction = useCallback(async (uid) => {
-    const pending = getPendingAction();
+    const pending = getPendingAction(uid);
     if (!pending) return { completed: false };
 
     try {

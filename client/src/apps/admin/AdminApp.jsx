@@ -20,13 +20,12 @@ export default function AdminApp() {
   }
 
   return (
-    <AdminProviders>
-      <BrowserRouter>
+    <BrowserRouter>
+      <AdminProviders>
         <ScrollToTop />
         <AdminRouter />
         <Toast />
-      </BrowserRouter>
-    </AdminProviders>
+      </AdminProviders>
+    </BrowserRouter>
   );
 }
-

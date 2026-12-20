@@ -19,6 +19,8 @@ export const supabaseClient = IS_SUPABASE_CONFIGURED
   ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
         storageKey,
+        autoRefreshToken: true,
+        persistSession: true,
       },
     })
   : null;

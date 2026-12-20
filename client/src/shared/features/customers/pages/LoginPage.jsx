@@ -5,7 +5,8 @@ import { useApp } from '@/shared/context/AppContext';
 import { DemoBanner } from '@/shared/components/layout/DemoBanner';
 import { BackButton, resolveBackFallback } from '@/shared/components/ui/BackButton';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
-import { ENQUIRY_PURPOSES, OTP_COOLDOWN_SECONDS } from '@/shared/config/constants';
+import { ENQUIRY_PURPOSES } from '@/shared/config/constants';
+import { OTP_RESEND_SECONDS, TURNSTILE_TOKEN_SINGLE_USE } from '@/shared/config/timing';
 import { useAuth } from '@/shared/hooks/useAuth';
 import { isValidIndianPhone, mapOtpError, toE164IndianPhone } from '@/shared/lib/validators';
 import { authService } from '@/shared/services/authService';
@@ -60,15 +61,17 @@ export default function LoginPage() {
     setErrorMsg(null);
     const { error } = await authService.sendOtp(targetE164, captchaTok);
     setSending(false);
-    setTurnstileToken('');
-    setTurnstileReset((k) => k + 1);
+    if (TURNSTILE_TOKEN_SINGLE_USE) {
+      setTurnstileToken('');
+      setTurnstileReset((k) => k + 1);
+    }
 
     if (error) {
       setErrorMsg(mapOtpError(error));
       return false;
     }
 
-    setCooldown(OTP_COOLDOWN_SECONDS);
+    setCooldown(OTP_RESEND_SECONDS);
     showToast('Verification code sent');
     return true;
   };

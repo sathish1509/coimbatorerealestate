@@ -9,7 +9,7 @@ import { adminAuthService } from '@/apps/admin/services/adminAuthService';
 import { adminPropertyService as propertyService } from '@/apps/admin/services/adminPropertyService';
 
 export default function AdminSettingsPage() {
-  const { settings, updateBusinessSettings, showToast } = useApp();
+  const { settings, updateBusinessSettings, showToast, beginUpload, endUpload } = useApp();
   const { mfaStatus, refreshMfa } = useAdminAuth();
   const [form, setForm] = useState(settings);
   const [saving, setSaving] = useState(false);
@@ -31,16 +31,21 @@ export default function AdminSettingsPage() {
 
   const handleUpload = async (files, field) => {
     if (!files || !files[0]) return;
-    const res =
-      field === 'logo_url'
-        ? await propertyService.uploadBrandLogo(files[0])
-        : await propertyService.uploadCompressedPhoto(files[0]);
-    if (res.error || !res.image_url) {
-      showToast(res.error?.message || 'Image upload failed');
-      return;
+    beginUpload?.();
+    try {
+      const res =
+        field === 'logo_url'
+          ? await propertyService.uploadBrandLogo(files[0])
+          : await propertyService.uploadCompressedPhoto(files[0]);
+      if (res.error || !res.image_url) {
+        showToast(res.error?.message || 'Image upload failed');
+        return;
+      }
+      setForm((prev) => ({ ...prev, [field]: res.image_url }));
+      showToast('Image uploaded (click Save changes to apply)');
+    } finally {
+      endUpload?.();
     }
-    setForm((prev) => ({ ...prev, [field]: res.image_url }));
-    showToast('Image uploaded (click Save changes to apply)');
   };
 
   const activeFactor = mfaStatus.factors?.[0] || null;

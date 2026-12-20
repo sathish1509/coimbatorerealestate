@@ -1,3 +1,5 @@
+import { OTP_RESEND_SECONDS } from '@/shared/config/timing';
+
 export function normalizeIndianPhone(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
@@ -21,7 +23,7 @@ export function mapOtpError(err) {
     return 'Please confirm you are not a robot and try again.';
   }
   if (status === 429 || msg.includes('rate limit') || msg.includes('too many')) {
-    return 'Too many OTP requests. Please wait 60 seconds and try again.';
+    return `Too many OTP requests. Please wait ${OTP_RESEND_SECONDS} seconds and try again.`;
   }
   if (msg.includes('expired') || msg.includes('otp_expired')) {
     return 'This verification code has expired. Please tap Resend code.';

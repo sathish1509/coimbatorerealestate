@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { OTP_COOLDOWN_SECONDS } from '@/shared/config/constants';
+import {
+  OTP_EXPIRY_SECONDS,
+  OTP_MAX_WRONG_ATTEMPTS,
+  OTP_RESEND_SECONDS,
+  TURNSTILE_TOKEN_SINGLE_USE,
+} from '@/shared/config/timing';
 import { IS_MOCK_MODE } from '@/shared/config/env';
 import { mapOtpError } from '@/shared/lib/validators';
 import { authService } from '@/shared/services/authService';
@@ -7,12 +12,16 @@ import { TurnstileWidget } from '@/shared/features/customers/components/Turnstil
 
 export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onResend }) {
   const [token, setToken] = useState('');
-  const [countdown, setCountdown] = useState(OTP_COOLDOWN_SECONDS);
+  const [countdown, setCountdown] = useState(OTP_RESEND_SECONDS);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendToken, setResendToken] = useState('');
   const [resendReset, setResendReset] = useState(0);
+  const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [codeLocked, setCodeLocked] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+
+  const expiryMinutes = Math.max(1, Math.round(OTP_EXPIRY_SECONDS / 60));
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -25,6 +34,11 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
 
   const handleVerify = async (e) => {
     e.preventDefault();
+    if (codeLocked) {
+      setErrorMsg('Please tap Send a new code to continue.');
+      return;
+    }
+
     const cleaned = token.replace(/\D/g, '').slice(0, 6);
     if (cleaned.length !== 6) {
       setErrorMsg('Please enter the 6-digit verification code.');
@@ -36,7 +50,25 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
     const { user, error } = await authService.verifyOtp(phoneE164, cleaned);
 
     if (error || !user) {
-      setErrorMsg(mapOtpError(error));
+      const rawMsg = String(error?.message || '').toLowerCase();
+      const isExpired = rawMsg.includes('expired') || rawMsg.includes('otp_expired');
+      const nextAttempts = wrongAttempts + 1;
+      setWrongAttempts(nextAttempts);
+
+      if (isExpired || nextAttempts >= OTP_MAX_WRONG_ATTEMPTS) {
+        setCodeLocked(true);
+        if (TURNSTILE_TOKEN_SINGLE_USE) {
+          setResendToken('');
+          setResendReset((k) => k + 1);
+        }
+        setErrorMsg(
+          isExpired
+            ? 'This verification code has expired. Please tap Send a new code.'
+            : 'Too many wrong attempts. Please tap Send a new code.'
+        );
+      } else {
+        setErrorMsg(mapOtpError(error));
+      }
       setVerifying(false);
       return;
     }
@@ -55,9 +87,16 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
     setResending(true);
     setErrorMsg(null);
     const ok = await onResend(resendToken);
-    setResendToken('');
-    setResendReset((k) => k + 1);
-    if (ok) setCountdown(OTP_COOLDOWN_SECONDS);
+    if (TURNSTILE_TOKEN_SINGLE_USE) {
+      setResendToken('');
+      setResendReset((k) => k + 1);
+    }
+    if (ok) {
+      setCountdown(OTP_RESEND_SECONDS);
+      setWrongAttempts(0);
+      setCodeLocked(false);
+      setToken('');
+    }
     setResending(false);
   };
 
@@ -70,6 +109,7 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
       </h1>
       <p className="text-sm text-[#5E6A64] leading-relaxed">
         Enter the 6-digit code sent to <strong className="text-[#1B1F1D]">{phoneE164}</strong>.
+        {' '}Code valid for {expiryMinutes} minutes.
         {IS_MOCK_MODE && (
           <span className="block mt-1 text-xs text-[#7A5C1E] bg-[#F3E9D2] px-2.5 py-1 rounded-lg">
             Demo mode: enter <strong>123456</strong>
@@ -91,16 +131,17 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
           autoComplete="one-time-code"
           maxLength={6}
           required
+          disabled={codeLocked}
           placeholder="••••••"
           value={token}
           onChange={(e) => setToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          className="mt-1.5 block w-full px-4 py-3.5 rounded-xl border border-[#D8D2C3] bg-white text-2xl font-semibold tracking-[0.4em] text-center focus:outline-2 focus:outline-[#12332A]"
+          className="mt-1.5 block w-full px-4 py-3.5 rounded-xl border border-[#D8D2C3] bg-white text-2xl font-semibold tracking-[0.4em] text-center focus:outline-2 focus:outline-[#12332A] disabled:opacity-60"
         />
       </label>
 
       <button
         type="submit"
-        disabled={verifying || token.length !== 6}
+        disabled={verifying || codeLocked || token.length !== 6}
         className="w-full min-h-[44px] rounded-full bg-[#12332A] text-[#FAF8F3] font-semibold text-sm py-3.5 px-6 disabled:opacity-60 cursor-pointer"
       >
         {verifying ? 'Verifying...' : 'Verify'}
@@ -127,7 +168,9 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
             ? `Resend code in ${countdown}s`
             : resending
               ? 'Sending...'
-              : 'Resend code'}
+              : codeLocked
+                ? 'Send a new code'
+                : 'Resend code'}
         </button>
 
         <button
@@ -141,4 +184,3 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
     </form>
   );
 }
-
