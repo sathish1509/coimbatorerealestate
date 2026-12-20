@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import * as timing from '../client/src/shared/config/timing.js';
+import { hasVerifiedTotpFactor } from '../client/src/apps/admin/lib/mfaHelpers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -217,4 +218,27 @@ test('Tab sign-out sync uses distinct channels and storage keys per app', () => 
     fn({ key: 'sl_admin_signout_ping_v1', newValue: String(Date.now()) })
   );
   assert.equal(adminSignOutCalled, true);
+});
+
+test('AdminSidebar MFA banner visibility requires factor_type totp and status verified', () => {
+  // No factors -> show banner (hasVerifiedTotpFactor === false)
+  assert.equal(hasVerifiedTotpFactor([]), false);
+  assert.equal(hasVerifiedTotpFactor(null), false);
+
+  // Unverified or pending TOTP factor -> still show banner
+  assert.equal(hasVerifiedTotpFactor([{ factor_type: 'totp', status: 'unverified' }]), false);
+  assert.equal(hasVerifiedTotpFactor([{ factor_type: 'totp', status: 'pending' }]), false);
+
+  // Verified non-TOTP factor -> still show banner
+  assert.equal(hasVerifiedTotpFactor([{ factor_type: 'phone', status: 'verified' }]), false);
+
+  // Verified TOTP factor -> hide banner
+  assert.equal(hasVerifiedTotpFactor([{ factor_type: 'totp', status: 'verified' }]), true);
+  assert.equal(
+    hasVerifiedTotpFactor([
+      { factor_type: 'totp', status: 'unverified' },
+      { factor_type: 'totp', status: 'verified' },
+    ]),
+    true
+  );
 });

@@ -125,7 +125,9 @@ const mockAuthImpl = {
     return {
       currentLevel: mfa.enabled && !mfa.verified ? 'aal1' : 'aal2',
       nextLevel: mfa.enabled ? 'aal2' : 'aal1',
-      factors: mfa.enabled ? [{ id: mfa.factorId || 'mock-totp-1', status: 'verified', friendly_name: 'Demo TOTP' }] : [],
+      factors: mfa.enabled
+        ? [{ id: mfa.factorId || 'mock-totp-1', factor_type: 'totp', status: 'verified', friendly_name: 'Demo TOTP' }]
+        : [],
       error: null,
     };
   },
@@ -252,7 +254,7 @@ const realAuthImpl = {
     return {
       currentLevel: aalData?.currentLevel || 'aal1',
       nextLevel: aalData?.nextLevel || 'aal1',
-      factors: (factorsData?.totp || []).filter((f) => f.status === 'verified'),
+      factors: factorsData?.all || factorsData?.totp || [],
       error: aalErr || factorsErr || null,
     };
   },

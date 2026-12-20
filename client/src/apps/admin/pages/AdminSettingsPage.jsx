@@ -48,7 +48,8 @@ export default function AdminSettingsPage() {
     }
   };
 
-  const activeFactor = mfaStatus.factors?.[0] || null;
+  const activeFactor =
+    mfaStatus.factors?.find((f) => f.factor_type === 'totp' && f.status === 'verified') || null;
 
   const handleStartEnroll = async () => {
     setMfaBusy(true);

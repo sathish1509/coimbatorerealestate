@@ -32,7 +32,9 @@ export default function AdminMfaVerifyPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const factorId = mfaStatus.factors?.[0]?.id;
+    const factorId = mfaStatus.factors?.find(
+      (f) => f.factor_type === 'totp' && f.status === 'verified'
+    )?.id;
     if (!factorId) {
       setErrorMsg('No TOTP factor found for this account.');
       return;

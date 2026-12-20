@@ -9,6 +9,7 @@ import { DemoBanner } from '@/shared/components/layout/DemoBanner';
 import { PUBLIC_SITE_URL } from '@/shared/config/env';
 import { ADMIN_BACK_FALLBACKS } from '@/apps/admin/config/adminConstants';
 import { useAdminAuth } from '@/apps/admin/hooks/useAdminAuth';
+import { hasVerifiedTotpFactor } from '@/apps/admin/lib/mfaHelpers';
 
 export function AdminSidebar({ children }) {
   const { settings, showToast, backGuard, clearAdminMemory } = useApp();
@@ -17,7 +18,7 @@ export function AdminSidebar({ children }) {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const needsMfaEnrollment =
-    isAdmin && !authLoading && (mfaStatus?.factors?.length || 0) === 0;
+    isAdmin && !authLoading && !hasVerifiedTotpFactor(mfaStatus?.factors);
   const backFallback = resolveBackFallback(location.pathname, ADMIN_BACK_FALLBACKS, '/dashboard');
 
   const navItems = [
