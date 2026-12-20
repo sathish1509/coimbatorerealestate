@@ -214,6 +214,46 @@ async function main() {
     });
   }
 
+  // Optional AAL1-admin check (when ADMIN_AAL1_ACCESS_TOKEN is supplied for an MFA-enrolled admin)
+  const adminAal1Token = process.env.ADMIN_AAL1_ACCESS_TOKEN || '';
+  if (adminAal1Token) {
+    for (const table of [
+      'property_private_location',
+      'property_private_details',
+      'price_history',
+      'enquiry_admin_data',
+      'property_views',
+      'customer_admin_data',
+    ]) {
+      allPass &&= await check(`AAL1 admin cannot read ${table}`, async () => {
+        const r = await restGet(`${table}?select=*`, adminAal1Token);
+        const emptyOrDenied =
+          r.status === 401 || r.status === 403 || (Array.isArray(r.json) && r.json.length === 0);
+        return { ok: emptyOrDenied, detail: `HTTP ${r.status}` };
+      });
+    }
+
+    for (const fn of ['admin_list_customers', 'admin_get_land_views_report']) {
+      allPass &&= await check(`AAL1 admin cannot call rpc/${fn}`, async () => {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+          method: 'POST',
+          headers: {
+            apikey: ANON_KEY,
+            Authorization: `Bearer ${adminAal1Token}`,
+            'Content-Type': 'application/json',
+          },
+          body: '{}',
+        });
+        const blocked = res.status === 401 || res.status === 403 || res.status === 400;
+        return { ok: blocked, detail: `HTTP ${res.status}` };
+      });
+    }
+  } else {
+    console.log(
+      'SKIP: AAL1 admin MFA check (set ADMIN_AAL1_ACCESS_TOKEN in tools/.env for an MFA-enrolled admin to verify live).'
+    );
+  }
+
   process.exit(allPass ? 0 : 1);
 }
 

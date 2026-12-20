@@ -8,6 +8,7 @@
     "seed": "node seed.js",
     "check-env": "node check-env.js",
     "create-admin": "node create-admin.js",
+    "break-glass-mfa": "node break-glass-unenroll-mfa.js",
     "list-orphans": "node list-orphan-storage.js",
     "check-dist": "node check-dist.js",
     "check-split": "node check-split.js",

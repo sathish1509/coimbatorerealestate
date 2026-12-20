@@ -72,9 +72,34 @@ test('Customer 30-day session cap and pending action expiry/user-isolation', asy
 
   const now = Date.now();
   const maxDaysMs = timing.CUSTOMER_SESSION_MAX_DAYS * 24 * 60 * 60 * 1000;
+
+  // Helper mirroring authService.isCustomerSessionExpired
+  const isExpired = (curNow = Date.now()) => {
+    const rawVal = globalThis.localStorage.getItem(LOGIN_AT_KEY);
+    const num = Number(rawVal);
+    if (!Number.isFinite(num) || num <= 0) return true;
+    if (num > curNow + 60_000) return true;
+    return curNow - num > maxDaysMs;
+  };
+
+  // Missing sl_customer_login_at_v1 must force re-login
+  assert.equal(isExpired(now), true);
+
+  // Edited non-numeric sl_customer_login_at_v1 must force re-login
+  globalThis.localStorage.setItem(LOGIN_AT_KEY, 'tampered-value');
+  assert.equal(isExpired(now), true);
+
+  // Edited future timestamp (>60s ahead) must force re-login
+  globalThis.localStorage.setItem(LOGIN_AT_KEY, String(now + 120_000));
+  assert.equal(isExpired(now), true);
+
+  // Older than 30 days must force re-login
   globalThis.localStorage.setItem(LOGIN_AT_KEY, String(now - maxDaysMs - 1000));
-  const loginAt = Number(globalThis.localStorage.getItem(LOGIN_AT_KEY));
-  assert.equal(now - loginAt > maxDaysMs, true);
+  assert.equal(isExpired(now), true);
+
+  // Valid recent login is active
+  globalThis.localStorage.setItem(LOGIN_AT_KEY, String(now - 1000));
+  assert.equal(isExpired(now), false);
 
   // Pending action expired after PENDING_ACTION_MAX_MINUTES
   const expiredAt = now - timing.PENDING_ACTION_MAX_MINUTES * 60 * 1000 - 1000;
@@ -83,8 +108,8 @@ test('Customer 30-day session cap and pending action expiry/user-isolation', asy
     JSON.stringify({ type: 'save', propertyId: 'p1', userId: 'u1', createdAt: expiredAt })
   );
   const raw = JSON.parse(globalThis.localStorage.getItem(PENDING_KEY));
-  const isExpired = now - raw.createdAt > timing.PENDING_ACTION_MAX_MINUTES * 60 * 1000;
-  assert.equal(isExpired, true);
+  const pendingExpired = now - raw.createdAt > timing.PENDING_ACTION_MAX_MINUTES * 60 * 1000;
+  assert.equal(pendingExpired, true);
 });
 
 test('Admin idle warning, timeout, upload pause, and 12h absolute cap with fake timers', (t) => {
@@ -154,16 +179,42 @@ test('Separate storageKey for public vs admin and customer rejection in adminAut
   assert.match(adminAuthSrc, /Invalid email or password\./);
 });
 
-test('Tab sign-out sync via storage event', () => {
-  let remoteSignOutCalled = false;
-  const onStorage = (e) => {
-    if (e.key === 'sl_public_signout_ping_v1' && e.newValue) {
-      remoteSignOutCalled = true;
-    }
+test('Tab sign-out sync uses distinct channels and storage keys per app', () => {
+  const publicAuthSrc = fs.readFileSync(
+    path.join(repoRoot, 'client/src/shared/services/authService.js'),
+    'utf8'
+  );
+  const adminAuthSrc = fs.readFileSync(
+    path.join(repoRoot, 'client/src/apps/admin/services/adminAuthService.js'),
+    'utf8'
+  );
+
+  assert.match(publicAuthSrc, /'sl-public-auth-sync'/);
+  assert.match(publicAuthSrc, /'sl_public_signout_ping_v1'/);
+  assert.match(adminAuthSrc, /'sl-admin-auth-sync'/);
+  assert.match(adminAuthSrc, /'sl_admin_signout_ping_v1'/);
+
+  let publicSignOutCalled = false;
+  let adminSignOutCalled = false;
+  const onPublicStorage = (e) => {
+    if (e.key === 'sl_public_signout_ping_v1' && e.newValue) publicSignOutCalled = true;
   };
-  globalThis.window.addEventListener('storage', onStorage);
+  const onAdminStorage = (e) => {
+    if (e.key === 'sl_admin_signout_ping_v1' && e.newValue) adminSignOutCalled = true;
+  };
+  globalThis.window.addEventListener('storage', onPublicStorage);
+  globalThis.window.addEventListener('storage', onAdminStorage);
+
+  // Public sign-out event must not trigger admin sign-out
   globalThis.window.listeners.storage.forEach((fn) =>
     fn({ key: 'sl_public_signout_ping_v1', newValue: String(Date.now()) })
   );
-  assert.equal(remoteSignOutCalled, true);
+  assert.equal(publicSignOutCalled, true);
+  assert.equal(adminSignOutCalled, false);
+
+  // Admin sign-out event triggers admin sign-out
+  globalThis.window.listeners.storage.forEach((fn) =>
+    fn({ key: 'sl_admin_signout_ping_v1', newValue: String(Date.now()) })
+  );
+  assert.equal(adminSignOutCalled, true);
 });

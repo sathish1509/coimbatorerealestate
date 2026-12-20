@@ -16,6 +16,7 @@
     "seed": "npm --prefix tools run seed",
     "check-env": "npm --prefix tools run check-env",
     "create-admin": "npm --prefix tools run create-admin",
+    "break-glass-mfa": "npm --prefix tools run break-glass-mfa",
     "list-orphans": "npm --prefix tools run list-orphans",
     "check-dist": "npm --prefix tools run check-dist",
     "check-split": "npm --prefix tools run check-split",
