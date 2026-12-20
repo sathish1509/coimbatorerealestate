@@ -3,3 +3,4 @@ export function hasVerifiedTotpFactor(factors) {
     ? factors.some((f) => f?.factor_type === 'totp' && f?.status === 'verified')
     : false;
 }
+
