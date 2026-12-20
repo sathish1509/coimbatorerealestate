@@ -3,7 +3,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const distDir = path.resolve(__dirname, '../client/dist');
+const distDirs = [
+  { name: 'dist-public', dir: path.resolve(__dirname, '../client/dist-public') },
+  { name: 'dist-admin', dir: path.resolve(__dirname, '../client/dist-admin') },
+];
 
 const FORBIDDEN = [
   'admin@example.com',
@@ -25,35 +28,27 @@ function walk(dir) {
   return files;
 }
 
-if (!fs.existsSync(distDir)) {
-  console.error(`Missing build output at ${distDir}. Run npm run build first.`);
-  process.exit(1);
-}
-
 const hits = [];
-for (const file of walk(distDir)) {
-  const content = fs.readFileSync(file, 'utf8');
-  const rel = path.relative(distDir, file);
-  for (const needle of FORBIDDEN) {
-    if (content.includes(needle)) {
-      hits.push({ file: rel, needle });
-    }
+for (const { name, dir } of distDirs) {
+  if (!fs.existsSync(dir)) {
+    console.error(`Missing build output at ${dir}. Run npm run build:all first.`);
+    process.exit(1);
   }
-  const isAdminChunk = /(?:^|\\|\/)admin[A-Za-z]+-/i.test(rel);
-  if (!isAdminChunk && rel.endsWith('.js')) {
-    for (const adminOnly of ['customer_admin_data', 'admin_anonymise_customer', 'admin_list_customers']) {
-      if (content.includes(adminOnly)) {
-        hits.push({ file: rel, needle: `admin-only:${adminOnly}` });
+  for (const file of walk(dir)) {
+    const content = fs.readFileSync(file, 'utf8');
+    const rel = `${name}/${path.relative(dir, file)}`;
+    for (const needle of FORBIDDEN) {
+      if (content.includes(needle)) {
+        hits.push({ file: rel, needle });
       }
     }
   }
 }
 
 if (hits.length > 0) {
-  console.error('FAIL: Forbidden strings found in client/dist:');
+  console.error('FAIL: Forbidden strings found in build output:');
   hits.forEach((h) => console.error(`  - ${h.file}: "${h.needle}"`));
   process.exit(1);
 }
 
-console.log('PASS: No secrets, dummy admin credentials, or Demo mode banner found in client/dist.');
-
+console.log('PASS: No secrets, dummy admin credentials, or Demo mode banner found in dist-public or dist-admin.');

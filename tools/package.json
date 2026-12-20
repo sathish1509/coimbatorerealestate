@@ -10,6 +10,7 @@
     "create-admin": "node create-admin.js",
     "list-orphans": "node list-orphan-storage.js",
     "check-dist": "node check-dist.js",
+    "check-split": "node check-split.js",
     "api-security-check": "node api-security-check.js",
     "get-test-token": "node get-test-token.js",
     "check-leaks": "node check-public-leaks.js",

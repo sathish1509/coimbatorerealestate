@@ -14,7 +14,6 @@ function runStep(label, cmd, args) {
 
 const envOk = runStep('1. Check Environment Variables', 'node', ['tools/check-env.js']);
 
-// Inspect client/.env and tools/.env summary to report READY vs NOT READY clearly
 const clientEnvPath = path.resolve(repoRoot, 'client/.env');
 const toolsEnvPath = path.resolve(repoRoot, 'tools/.env');
 const dummyMarkers = [
@@ -23,6 +22,7 @@ const dummyMarkers = [
   'your-supabase-anon',
   'your-service-role-key',
   'your-site.pages.dev',
+  'admin-your-site.pages.dev',
   '1x00000000000000000000AA',
 ];
 
@@ -45,12 +45,15 @@ for (const [label, fp] of [
   }
 }
 
-const buildOk = runStep('2. Production Build Gate', 'npm', ['run', 'build']);
+const buildOk = runStep('2. Production Build Gate (Public + Admin)', 'npm', ['run', 'build:all']);
 const distOk = buildOk
-  ? runStep('3. Check Dist Bundle for Secrets/Demo Code', 'node', ['tools/check-dist.js'])
+  ? runStep('3. Check Both Dist Bundles for Secrets/Demo Code', 'node', ['tools/check-dist.js'])
+  : false;
+const splitOk = buildOk
+  ? runStep('4. Check Public/Admin Split Isolation', 'node', ['tools/check-split.js'])
   : false;
 
-const ready = envOk && stillDummy.length === 0 && buildOk && distOk;
+const ready = envOk && stillDummy.length === 0 && buildOk && distOk && splitOk;
 
 console.log('\n==============================');
 console.log(`PREFLIGHT STATUS: ${ready ? 'READY' : 'NOT READY'}`);
@@ -60,7 +63,7 @@ if (stillDummy.length > 0) {
 }
 if (!buildOk) console.log('  - Production build gate failed');
 if (buildOk && !distOk) console.log('  - Dist security check failed');
+if (buildOk && !splitOk) console.log('  - Public/admin split isolation check failed');
 console.log('==============================');
 
 process.exit(ready ? 0 : 1);
-

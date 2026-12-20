@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { buildBrandLogoPath, buildPropertyPhotoPaths } from '../client/src/lib/storagePaths.js';
+import { buildBrandLogoPath, buildPropertyPhotoPaths } from '../client/src/apps/admin/lib/storagePaths.js';
 
 const propUuid = '11111111-2222-3333-4444-555555555555';
 const forbiddenTerms = ['saravanampatti', '5-cent-residential', 'secret-plot', 'my-original-photo'];

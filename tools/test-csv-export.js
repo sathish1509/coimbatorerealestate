@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { buildCsvContent, sanitizeCsvCell } from '../client/src/lib/csvExport.js';
+import { buildCsvContent, sanitizeCsvCell } from '../client/src/apps/admin/lib/csvExport.js';
 
 // Formula injection vectors must be prefixed with a single quote and quoted
 assert.equal(sanitizeCsvCell('=CMD|"/C calc"!A0'), '"\'=CMD|""/C calc""!A0"');
