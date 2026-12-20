@@ -13,6 +13,7 @@
     "check-dist": "node check-dist.js",
     "check-split": "node check-split.js",
     "check-session-config": "node check-session-config.js",
+    "check-admin-mfa": "node check-admin-mfa.js",
     "api-security-check": "node api-security-check.js",
     "get-test-token": "node get-test-token.js",
     "check-leaks": "node check-public-leaks.js",

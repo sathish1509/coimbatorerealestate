@@ -21,6 +21,7 @@
     "check-dist": "npm --prefix tools run check-dist",
     "check-split": "npm --prefix tools run check-split",
     "check-session-config": "npm --prefix tools run check-session-config",
+    "check-admin-mfa": "npm --prefix tools run check-admin-mfa",
     "api-security-check": "npm --prefix tools run api-security-check",
     "get-test-token": "npm --prefix tools run get-test-token",
     "check-leaks": "npm --prefix tools run check-leaks",

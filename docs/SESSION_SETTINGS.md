@@ -53,13 +53,21 @@ All frontend timing rules live in [client/src/shared/config/timing.js](file:///f
 
 ---
 
-## 4. Break-Glass Admin MFA Recovery (Local Laptop Only)
+## 4. First Admin Login & Break-Glass MFA Recovery
 
+### First Admin Login Checklist
+1. Sign in at `https://admin.coimbatorerealestate.live/login` with your email and password (`npm run create-admin` creates the initial admin).
+2. Open **Settings → Two-factor authentication (TOTP)** and enrol your authenticator app.
+3. Save your TOTP secret / recovery codes in a password manager.
+4. Sign out and sign back in to verify `aal2` TOTP verification works end-to-end.
+5. Run `npm run check-admin-mfa` (and `npm run preflight`) from your laptop to confirm a verified TOTP factor is enrolled before deploying to production.
+
+### Break-Glass Admin MFA Recovery (Local Laptop Only)
 If you lose your authenticator device:
 1. Run `npm run break-glass-mfa` (`tools/break-glass-unenroll-mfa.js`) from your laptop with `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `ADMIN_EMAIL` in `tools/.env`.
 2. This deletes all enrolled MFA factors for `ADMIN_EMAIL` using the service-role key. Once no verified factor exists in `auth.mfa_factors`, `public.is_admin()` allows `aal1` login again.
 3. Alternatively, `npm run create-admin` (`tools/create-admin.js`) provisions or restores an admin profile.
-4. Sign in immediately at `https://admin.coimbatorerealestate.live/login` and re-enrol TOTP MFA in **Settings**.
+4. **Re-enrol immediately** after using the break-glass script: sign in at `https://admin.coimbatorerealestate.live/login`, set up a new TOTP factor in **Settings**, and run `npm run check-admin-mfa` to confirm protection is restored.
 
 ---
 

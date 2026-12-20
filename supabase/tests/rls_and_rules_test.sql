@@ -663,7 +663,16 @@ begin
   -- 6. ADMIN MFA (AAL1 vs AAL2) DB-LEVEL ENFORCEMENT TESTS
   -- =========================================================
   reset role;
-  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+  insert into auth.mfa_factors (
+    id,
+    user_id,
+    friendly_name,
+    factor_type,
+    status,
+    created_at,
+    updated_at,
+    secret
+  )
   values (
     '99999999-9999-9999-9999-999999999999',
     v_admin_id,
@@ -673,7 +682,12 @@ begin
     now(),
     now(),
     'JBSWY3DPEHPK3PXP'
-  );
+  )
+  on conflict (id) do update
+  set user_id = excluded.user_id,
+      factor_type = 'totp',
+      status = 'verified',
+      updated_at = now();
 
   -- AAL1 admin token must read zero admin rows and cannot call admin functions
   perform set_config(

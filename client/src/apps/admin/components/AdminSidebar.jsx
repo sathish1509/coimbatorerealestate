@@ -8,12 +8,16 @@ import { adminAuthService as authService } from '@/apps/admin/services/adminAuth
 import { DemoBanner } from '@/shared/components/layout/DemoBanner';
 import { PUBLIC_SITE_URL } from '@/shared/config/env';
 import { ADMIN_BACK_FALLBACKS } from '@/apps/admin/config/adminConstants';
+import { useAdminAuth } from '@/apps/admin/hooks/useAdminAuth';
 
 export function AdminSidebar({ children }) {
   const { settings, showToast, backGuard, clearAdminMemory } = useApp();
+  const { isAdmin, mfaStatus, loading: authLoading } = useAdminAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const needsMfaEnrollment =
+    isAdmin && !authLoading && (mfaStatus?.factors?.length || 0) === 0;
   const backFallback = resolveBackFallback(location.pathname, ADMIN_BACK_FALLBACKS, '/dashboard');
 
   const navItems = [
@@ -152,6 +156,25 @@ export function AdminSidebar({ children }) {
               >
                 Sign out
               </button>
+            </div>
+          )}
+
+          {needsMfaEnrollment && (
+            <div
+              role="status"
+              className="bg-[#F3E9D2] text-[#7A5C1E] border-b border-[#E7E2D6] px-4 sm:px-6 lg:px-10 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2"
+            >
+              <span>
+                Set up your authenticator now. Admin data is not fully protected until you do.
+              </span>
+              {location.pathname !== '/settings' && (
+                <Link
+                  to="/settings"
+                  className="font-semibold text-[#12332A] underline shrink-0"
+                >
+                  Open Settings
+                </Link>
+              )}
             </div>
           )}
 
