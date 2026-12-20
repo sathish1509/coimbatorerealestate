@@ -659,6 +659,96 @@ begin
   where requested_by = 'admin' and performed_by = v_admin_id;
   if v_cnt <> 1 then raise exception 'Expected deletion_log entry for admin anonymisation'; end if;
 
+  -- =========================================================
+  -- 6. ADMIN MFA (AAL1 vs AAL2) DB-LEVEL ENFORCEMENT TESTS
+  -- =========================================================
+  reset role;
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+  values (
+    '99999999-9999-9999-9999-999999999999',
+    v_admin_id,
+    'Test TOTP',
+    'totp',
+    'verified',
+    now(),
+    now(),
+    'JBSWY3DPEHPK3PXP'
+  );
+
+  -- AAL1 admin token must read zero admin rows and cannot call admin functions
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal1')::text,
+    true
+  );
+  set local role authenticated;
+
+  if public.is_admin() then
+    raise exception 'Expected public.is_admin() to be FALSE for aal1 when verified MFA factor exists';
+  end if;
+
+  select count(*) into v_cnt from public.property_private_location where property_id = v_pub_prop_id;
+  if v_cnt <> 0 then raise exception 'Expected 0 property_private_location rows for aal1 admin'; end if;
+
+  select count(*) into v_cnt from public.property_private_details where property_id = v_pub_prop_id;
+  if v_cnt <> 0 then raise exception 'Expected 0 property_private_details rows for aal1 admin'; end if;
+
+  select count(*) into v_cnt from public.enquiry_admin_data;
+  if v_cnt <> 0 then raise exception 'Expected 0 enquiry_admin_data rows for aal1 admin'; end if;
+
+  select count(*) into v_cnt from public.customer_admin_data;
+  if v_cnt <> 0 then raise exception 'Expected 0 customer_admin_data rows for aal1 admin'; end if;
+
+  begin
+    perform * from public.admin_list_customers();
+    raise exception 'Expected admin_list_customers() to fail for aal1 admin';
+  exception when raise_exception then
+    null;
+  end;
+
+  begin
+    perform * from public.admin_get_land_views_report();
+    raise exception 'Expected admin_get_land_views_report() to fail for aal1 admin';
+  exception when raise_exception then
+    null;
+  end;
+
+  -- AAL2 admin token must succeed
+  reset role;
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text,
+    true
+  );
+  set local role authenticated;
+
+  if not public.is_admin() then
+    raise exception 'Expected public.is_admin() to be TRUE for aal2 when verified MFA factor exists';
+  end if;
+
+  select count(*) into v_cnt from public.property_private_location where property_id = v_pub_prop_id;
+  if v_cnt <> 1 then raise exception 'Expected aal2 admin to read property_private_location'; end if;
+
+  select count(*) into v_cnt from public.property_private_details where property_id = v_pub_prop_id;
+  if v_cnt <> 1 then raise exception 'Expected aal2 admin to read property_private_details'; end if;
+
+  perform * from public.admin_list_customers();
+
+  -- Customers remain unaffected
+  reset role;
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_cust_b_id, 'role', 'authenticated', 'aal', 'aal1')::text,
+    true
+  );
+  set local role authenticated;
+
+  if public.is_admin() then
+    raise exception 'Expected public.is_admin() to be FALSE for customer';
+  end if;
+  select count(*) into v_cnt from public.property_cards where id = v_pub_prop_id;
+  if v_cnt <> 1 then raise exception 'Expected customer to still read published property_cards'; end if;
+
   raise notice 'ALL RLS AND RULE TESTS PASSED';
 end $$;
 
