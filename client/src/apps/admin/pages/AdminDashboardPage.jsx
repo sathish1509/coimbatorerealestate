@@ -60,41 +60,41 @@ export default function AdminDashboardPage() {
 
       <div className="flex flex-col gap-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-serif font-medium text-3xl sm:text-4xl text-[#1B1F1D]">
+          <h1 className="font-serif font-medium text-3xl sm:text-4xl tracking-[-0.01em] text-[#1B1F1D]">
             Good morning
           </h1>
           <Link
             to="/properties/new"
-            className="hidden md:inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#B08D4A] text-[#12332A] px-5 py-2.5 text-sm font-semibold"
+            className="hidden md:inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#B08D4A] text-[#12332A] hover:bg-[#9C7B3E] active:scale-[0.98] transition-all duration-150 px-5 py-2.5 text-sm font-semibold shadow-xs"
           >
             + Add property
           </Link>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-[#E7E2D6] rounded-2xl p-4 sm:p-5">
-            <div className="text-xs text-[#5E6A64]">Total lands</div>
-            <div className="text-2xl sm:text-3xl font-semibold text-[#12332A] mt-1">{totalLands}</div>
+          <div className="bg-white border border-[#E7E2D6] rounded-2xl p-4 sm:p-5 transition-colors hover:border-[#D5CCB8]">
+            <div className="text-xs font-medium text-[#5E6A64]">Total lands</div>
+            <div className="text-2xl sm:text-3xl font-semibold text-[#12332A] mt-1 tabular-nums">{totalLands}</div>
           </div>
-          <div className="bg-white border border-[#E7E2D6] rounded-2xl p-4 sm:p-5">
-            <div className="text-xs text-[#5E6A64]">Available</div>
-            <div className="text-2xl sm:text-3xl font-semibold text-[#12332A] mt-1">{availableLands}</div>
+          <div className="bg-white border border-[#E7E2D6] rounded-2xl p-4 sm:p-5 transition-colors hover:border-[#D5CCB8]">
+            <div className="text-xs font-medium text-[#5E6A64]">Available</div>
+            <div className="text-2xl sm:text-3xl font-semibold text-[#12332A] mt-1 tabular-nums">{availableLands}</div>
           </div>
-          <div className="bg-white border border-[#E7E2D6] rounded-2xl p-4 sm:p-5">
-            <div className="text-xs text-[#5E6A64]">New enquiries</div>
-            <div className="text-2xl sm:text-3xl font-semibold text-[#12332A] mt-1">{newEnquiries.length}</div>
+          <div className="bg-white border border-[#E7E2D6] rounded-2xl p-4 sm:p-5 transition-colors hover:border-[#D5CCB8]">
+            <div className="text-xs font-medium text-[#5E6A64]">New enquiries</div>
+            <div className="text-2xl sm:text-3xl font-semibold text-[#12332A] mt-1 tabular-nums">{newEnquiries.length}</div>
           </div>
-          <div className="bg-white border border-[#E7E2D6] rounded-2xl p-4 sm:p-5">
-            <div className="text-xs text-[#5E6A64]">Visits this week</div>
-            <div className="text-2xl sm:text-3xl font-semibold text-[#12332A] mt-1">{upcomingVisits.length}</div>
+          <div className="bg-white border border-[#E7E2D6] rounded-2xl p-4 sm:p-5 transition-colors hover:border-[#D5CCB8]">
+            <div className="text-xs font-medium text-[#5E6A64]">Visits this week</div>
+            <div className="text-2xl sm:text-3xl font-semibold text-[#12332A] mt-1 tabular-nums">{upcomingVisits.length}</div>
           </div>
           <Link
             to="/admin/customers?filter=follow_up_due"
-            className="col-span-2 lg:col-span-4 bg-white border border-[#E7E2D6] rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[#12332A]"
+            className="group col-span-2 lg:col-span-4 bg-white border border-[#E7E2D6] rounded-2xl p-4 flex items-center justify-between gap-3 transition-colors hover:border-[#12332A]"
           >
             <div className="text-sm font-semibold text-[#1B1F1D]">Customers with follow-up due</div>
-            <div className="text-sm font-semibold text-[#12332A]">
-              {custFollowUpDue} due →
+            <div className="text-sm font-semibold text-[#12332A] tabular-nums inline-flex items-center gap-1">
+              {custFollowUpDue} due <span aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
             </div>
           </Link>
         </div>

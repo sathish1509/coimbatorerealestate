@@ -201,9 +201,12 @@ const realAuthImpl = {
   },
   async sendOtp(phoneE164, captchaToken) {
     if (!supabaseClient) return { error: { message: 'Supabase not configured.' } };
+    if (!captchaToken) {
+      return { error: { message: 'CAPTCHA token is required.' } };
+    }
     const { error } = await supabaseClient.auth.signInWithOtp({
       phone: phoneE164,
-      options: captchaToken ? { captchaToken } : undefined,
+      options: { captchaToken },
     });
     return { error };
   },

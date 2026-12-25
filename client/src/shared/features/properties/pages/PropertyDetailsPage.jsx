@@ -261,7 +261,7 @@ export default function PropertyDetailsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-9">
           <PropertyGallery property={property} mediaList={mediaList} />
 
-          <div className="bg-white border border-[#E7E2D6] rounded-2xl p-6 sm:p-7 self-start">
+          <div className="bg-white border border-[#E7E2D6] rounded-2xl p-6 sm:p-7 self-start shadow-[0_8px_24px_-12px_rgba(18,51,42,0.08)]">
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs text-[#5E6A64]">
                 {property.location}
@@ -269,7 +269,7 @@ export default function PropertyDetailsPage() {
               </div>
               <Badge status={property.status} />
             </div>
-            <h1 className="font-serif font-medium text-[clamp(28px,4vw,36px)] leading-tight text-[#1B1F1D] mt-1">
+            <h1 className="font-serif font-medium text-[clamp(28px,4vw,36px)] leading-tight tracking-[-0.01em] text-[#1B1F1D] mt-1">
               {property.title}
             </h1>
 
@@ -287,26 +287,26 @@ export default function PropertyDetailsPage() {
               </div>
             )}
 
-            <div className="flex flex-wrap items-end justify-between gap-3 my-5">
+            <div className="flex flex-wrap items-end justify-between gap-3 my-5 pb-5 border-b border-[#EFEADD]">
               <div>
                 <div className="text-xs text-[#5E6A64]">
                   Price per {unitLabel(property.area_unit, 1)}
                 </div>
-                <div className="text-3xl font-semibold text-[#12332A]">
+                <div className="text-3xl font-semibold text-[#12332A] tabular-nums">
                   {formatINR(property.price_per_unit)}
                 </div>
               </div>
               <div className="text-right">
                 <div className="text-xs text-[#5E6A64]">Total</div>
-                <div className="text-lg font-semibold text-[#1B1F1D]">{formatINR(total)}</div>
+                <div className="text-lg font-semibold text-[#1B1F1D] tabular-nums">{formatINR(total)}</div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 mb-5">
               {facts.map((fact) => (
-                <div key={fact.label} className="bg-[#F2EEE3] rounded-xl p-3.5">
+                <div key={fact.label} className="bg-[#F2EEE3]/85 border border-[#E7E2D6]/60 rounded-xl p-3.5">
                   <div className="text-xs text-[#5E6A64]">{fact.label}</div>
-                  <div className="text-sm sm:text-[15px] font-semibold break-words">
+                  <div className="text-sm sm:text-[15px] font-semibold break-words tabular-nums">
                     {fact.value}
                   </div>
                 </div>
@@ -316,7 +316,7 @@ export default function PropertyDetailsPage() {
             <div className="flex gap-3">
               <a
                 href={buildTelLink(settings.phone)}
-                className="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-full border border-[#12332A] text-[#12332A] text-sm font-semibold py-3 px-4"
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-full border border-[#12332A] text-[#12332A] hover:bg-[#12332A]/5 transition-colors text-sm font-semibold py-3 px-4"
               >
                 Call
               </a>

@@ -19,7 +19,7 @@ export default function AboutPage() {
 
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-10 pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
-          <div className="aspect-[4/3] lg:h-[420px] lg:aspect-auto rounded-2xl bg-gradient-to-br from-[#7E9A86] to-[#2F5443] border border-[#E7E2D6] overflow-hidden flex items-center justify-center text-[#FAF8F3]">
+          <div className="aspect-[4/3] lg:h-[420px] lg:aspect-auto rounded-2xl bg-gradient-to-br from-[#7E9A86] to-[#2F5443] border border-[#E7E2D6] shadow-[0_12px_30px_-14px_rgba(18,51,42,0.18)] overflow-hidden flex items-center justify-center text-[#FAF8F3]">
             {settings.about_photo_url ? (
               <img
                 src={settings.about_photo_url}

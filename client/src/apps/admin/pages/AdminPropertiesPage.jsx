@@ -80,10 +80,10 @@ export default function AdminPropertiesPage() {
 
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-serif font-medium text-3xl sm:text-4xl text-[#1B1F1D]">Properties</h1>
+          <h1 className="font-serif font-medium text-3xl sm:text-4xl tracking-[-0.01em] text-[#1B1F1D]">Properties</h1>
           <Link
             to="/properties/new"
-            className="hidden md:inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#B08D4A] text-[#12332A] px-5 py-2.5 text-sm font-semibold"
+            className="hidden md:inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#B08D4A] text-[#12332A] hover:bg-[#9C7B3E] active:scale-[0.98] transition-all duration-150 px-5 py-2.5 text-sm font-semibold shadow-xs"
           >
             + Add property
           </Link>
@@ -94,7 +94,7 @@ export default function AdminPropertiesPage() {
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-2.5 rounded-full border border-[#D8D2C3] bg-white text-sm text-[#1B1F1D]"
+            className="px-4 py-2.5 rounded-full border border-[#D8D2C3] bg-white text-sm text-[#1B1F1D] transition-colors duration-150 hover:border-[#B8B09E] focus:outline-none focus:border-[#12332A] focus:ring-2 focus:ring-[#12332A]/12"
           >
             <option value="all">All statuses</option>
             {PROPERTY_STATUSES.map((s) => (
@@ -108,13 +108,13 @@ export default function AdminPropertiesPage() {
             aria-label="Filter by featured"
             value={featuredFilter}
             onChange={(e) => setFeaturedFilter(e.target.value)}
-            className="px-4 py-2.5 rounded-full border border-[#D8D2C3] bg-white text-sm text-[#1B1F1D]"
+            className="px-4 py-2.5 rounded-full border border-[#D8D2C3] bg-white text-sm text-[#1B1F1D] transition-colors duration-150 hover:border-[#B8B09E] focus:outline-none focus:border-[#12332A] focus:ring-2 focus:ring-[#12332A]/12"
           >
             <option value="all">All listings</option>
             <option value="featured">Featured only</option>
           </select>
 
-          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#D8D2C3] bg-white text-sm text-[#1B1F1D] cursor-pointer">
+          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#D8D2C3] bg-white text-sm text-[#1B1F1D] hover:border-[#B8B09E] transition-colors cursor-pointer">
             <input
               type="checkbox"
               checked={needsUpdateOnly}

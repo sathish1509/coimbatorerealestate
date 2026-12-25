@@ -71,8 +71,10 @@ export default function AdminEnquiriesPage() {
   };
 
   const pillCls = (active) =>
-    `min-h-[44px] px-4 py-2 rounded-full text-sm cursor-pointer ${
-      active ? 'bg-[#12332A] text-[#FAF8F3] font-medium' : 'bg-[#F2EEE3] text-[#1B1F1D]'
+    `min-h-[44px] px-4 py-2 rounded-full text-sm transition-colors duration-150 cursor-pointer ${
+      active
+        ? 'bg-[#12332A] text-[#FAF8F3] font-medium shadow-xs'
+        : 'bg-[#F2EEE3] text-[#1B1F1D] hover:bg-[#E7E2D6]'
     }`;
 
   return (

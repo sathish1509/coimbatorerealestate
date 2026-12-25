@@ -16,17 +16,19 @@ export function Navbar() {
   const backFallback = resolveBackFallback(location.pathname);
 
   const linkCls = ({ isActive }) =>
-    `text-[15px] transition-colors ${
-      isActive ? 'text-[#12332A] font-semibold' : 'text-[#5E6A64] hover:text-[#12332A]'
+    `text-[15px] py-1 border-b-2 transition-colors duration-150 ${
+      isActive
+        ? 'text-[#12332A] font-semibold border-[#B08D4A]'
+        : 'text-[#5E6A64] border-transparent hover:text-[#12332A]'
     }`;
 
   const mobileLinkCls = ({ isActive }) =>
-    `min-h-[44px] flex items-center text-[17px] ${
-      isActive ? 'text-[#12332A] font-semibold' : 'text-[#5E6A64]'
+    `min-h-[44px] flex items-center text-[17px] rounded-lg px-2 transition-colors ${
+      isActive ? 'text-[#12332A] font-semibold bg-[#F2EEE3]/70' : 'text-[#5E6A64] hover:text-[#12332A]'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FAF8F3] border-b border-[#E7E2D6]/60">
+    <header className="sticky top-0 z-40 bg-[#FAF8F3]/95 backdrop-blur-md border-b border-[#E7E2D6]/80">
       <DemoBanner />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 min-w-0">

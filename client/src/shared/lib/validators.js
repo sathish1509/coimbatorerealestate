@@ -19,6 +19,9 @@ export function mapOtpError(err) {
   const msg = String(err?.message || '').toLowerCase();
   const status = err?.status;
 
+  if (msg.includes('failed to fetch') || msg.includes('network') || msg.includes('timeout')) {
+    return 'Network error. Please check your internet connection and try again.';
+  }
   if (msg.includes('captcha') || msg.includes('turnstile')) {
     return 'Please confirm you are not a robot and try again.';
   }
@@ -30,6 +33,9 @@ export function mapOtpError(err) {
   }
   if (msg.includes('invalid') && (msg.includes('token') || msg.includes('otp') || msg.includes('code'))) {
     return 'Incorrect verification code. Please check the 6-digit code and try again.';
+  }
+  if (msg.includes('sms') || msg.includes('provider') || msg.includes('delivery')) {
+    return 'Could not deliver the OTP SMS right now. Please try again shortly.';
   }
   if (msg.includes('phone')) {
     return 'Please enter a valid 10-digit Indian mobile number.';

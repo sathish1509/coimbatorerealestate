@@ -32,10 +32,10 @@ export function AdminSidebar({ children }) {
   ];
 
   const linkCls = ({ isActive }) =>
-    `block px-3.5 py-3 rounded-xl text-sm transition-colors ${
+    `block px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
       isActive
-        ? 'bg-[#FAF8F3]/15 text-[#FAF8F3] font-medium'
-        : 'text-[#C9D3CD] hover:text-[#FAF8F3]'
+        ? 'bg-[#FAF8F3]/15 text-[#FAF8F3] font-medium shadow-xs'
+        : 'text-[#C9D3CD] hover:bg-[#FAF8F3]/6 hover:text-[#FAF8F3]'
     }`;
 
   const handleLogout = async () => {

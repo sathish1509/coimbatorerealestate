@@ -44,7 +44,7 @@ export default function ContactPage({ defaultIntent = ENQUIRY_PURPOSES.BUY }) {
             <div className="flex flex-wrap gap-3 pt-1">
               <a
                 href={buildTelLink(settings.phone)}
-                className="min-h-[44px] inline-flex items-center justify-center rounded-full bg-[#12332A] text-[#FAF8F3] px-7 py-3 text-sm font-semibold"
+                className="min-h-[44px] inline-flex items-center justify-center rounded-full bg-[#12332A] text-[#FAF8F3] hover:bg-[#0D2720] active:scale-[0.98] transition-all duration-150 px-7 py-3 text-sm font-semibold shadow-xs"
               >
                 Call now
               </a>
@@ -55,7 +55,7 @@ export default function ContactPage({ defaultIntent = ENQUIRY_PURPOSES.BUY }) {
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="min-h-[44px] inline-flex items-center justify-center rounded-full bg-[#B08D4A] text-[#12332A] px-7 py-3 text-sm font-semibold"
+                className="min-h-[44px] inline-flex items-center justify-center rounded-full bg-[#B08D4A] text-[#12332A] hover:bg-[#9C7B3E] active:scale-[0.98] transition-all duration-150 px-7 py-3 text-sm font-semibold shadow-xs"
               >
                 WhatsApp
               </a>

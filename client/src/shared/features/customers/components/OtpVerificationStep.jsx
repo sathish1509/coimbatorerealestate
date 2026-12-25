@@ -135,6 +135,13 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
           placeholder="••••••"
           value={token}
           onChange={(e) => setToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          onPaste={(e) => {
+            const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+            if (pasted) {
+              e.preventDefault();
+              setToken(pasted);
+            }
+          }}
           className="mt-1.5 block w-full px-4 py-3.5 rounded-xl border border-[#D8D2C3] bg-white text-2xl font-semibold tracking-[0.4em] text-center focus:outline-2 focus:outline-[#12332A] disabled:opacity-60"
         />
       </label>

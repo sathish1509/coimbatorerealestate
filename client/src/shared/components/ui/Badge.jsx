@@ -37,7 +37,7 @@ export function Badge({ status, children }) {
     PROPERTY_STATUS_LABELS[key] ||
     (key === 'buy' ? 'Buyer' : key === 'sell' ? 'Seller' : key);
   return (
-    <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${cls}`}>
+    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold tracking-[0.01em] whitespace-nowrap ${cls}`}>
       {label}
     </span>
   );

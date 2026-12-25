@@ -8,7 +8,7 @@ export function Footer() {
   const { settings } = useApp();
 
   return (
-    <footer className="bg-[#12332A] text-[#C9D3CD] py-8 px-4 sm:px-6 lg:px-12 mt-auto">
+    <footer className="bg-[#12332A] text-[#C9D3CD] border-t border-[#1D4A3D] py-9 px-4 sm:px-6 lg:px-12 mt-auto">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-sm">
         <Link
           to="/"
@@ -23,21 +23,21 @@ export function Footer() {
           />
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <a href={buildTelLink(settings.phone)} className="min-h-[44px] inline-flex items-center hover:text-[#FAF8F3]">
+          <a href={buildTelLink(settings.phone)} className="min-h-[44px] inline-flex items-center transition-colors hover:text-[#FAF8F3] tabular-nums">
             {settings.phone}
           </a>
-          <span>·</span>
+          <span className="text-[#6E8A7C]">·</span>
           <a
             href={buildWhatsAppLink(settings.whatsapp, 'Hi, I would like to enquire about a land listing.')}
             target="_blank"
             rel="noreferrer"
-            className="min-h-[44px] inline-flex items-center hover:text-[#FAF8F3]"
+            className="min-h-[44px] inline-flex items-center transition-colors hover:text-[#FAF8F3]"
           >
             WhatsApp
           </a>
-          <span>·</span>
+          <span className="text-[#6E8A7C]">·</span>
           <span>Coimbatore, Tamil Nadu</span>
-          <span>·</span>
+          <span className="text-[#6E8A7C]">·</span>
           <Link to="/privacy" className="min-h-[44px] inline-flex items-center text-[#FAF8F3] hover:underline">
             Privacy policy
           </Link>

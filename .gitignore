@@ -27,3 +27,6 @@ tools/.env.*
 !tools/.env.example
 *.pem
 *.key
+
+# Agent files
+.agents/
