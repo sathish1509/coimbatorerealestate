@@ -1,26 +1,32 @@
--- supabase/seed.sql — Optional DUMMY seed data for local/staging testing.
--- NEVER run against production by default. Delete or replace all rows before go-live.
+-- supabase/seed.sql — Idempotent demonstration seed data for Coimbatore Real Estate.
+-- Contains:
+--   1. Default single-row business_settings (id = 1)
+--   2. Exactly two clearly labelled demonstration properties (no real addresses, no verification claims)
+--   3. One placeholder image row per demo property (/brand/og-image.png) so the publish guard passes
+--      and public.property_cards returns both listings.
+-- Does NOT insert dummy users, customer enquiries, private owner details, or private coordinates.
+-- Remove or replace demonstration records before production launch.
 
--- DUMMY: business_settings row
+-- 1. Default business_settings row (id = 1)
 insert into public.business_settings (
   id, business_name, tagline, logo_url, phone, whatsapp, email, address, opening_hours, about_story, about_photo_url
 ) values (
   1,
   'Coimbatore Real Estate',
-  'COIMBATORE · VERIFIED LANDS',
+  'COIMBATORE · LAND LISTINGS',
   '/brand/logo.png',
   '+91 98422 00000',
   '919842200000',
   'hello@coimbatorealestate.example',
-  '42, Race Course Road, Gopalapuram, Coimbatore 641018',
+  'Coimbatore, Tamil Nadu',
   'Mon – Sun · 9:00 AM – 7:00 PM',
-  'I have been helping families and investors buy and sell verified land across Coimbatore for over 12 years — from Saravanampatti and Thudiyalur to Vadavalli and Pollachi Road. Every single plot on this website is personally visited by me and verified at the sub-registrar level before it is ever listed.',
+  'Demonstration business profile. Replace with verified business details before go-live.',
   ''
 ) on conflict (id) do nothing;
 
--- DUMMY: Sample Coimbatore properties (draft first, add placeholder image row, then publish)
+-- 2. Insert exactly two demonstration properties (draft first so property_images can satisfy the publish guard)
 insert into public.properties (
-  title, slug, description, location, landmark, district, pincode,
+  id, title, slug, description, location, landmark, district, pincode,
   land_area, area_unit, price_per_unit, property_type,
   facing, road_access, road_width_ft, is_corner_plot, plot_dimensions,
   approval_type, water_status, electricity_status, nearby_facilities,
@@ -29,73 +35,64 @@ insert into public.properties (
   status, is_published
 ) values
 (
-  '5 Cent Residential Land',
-  '5-cent-residential-saravanampatti',
-  'North-facing 5 cent residential plot in a calm, gated residential pocket of Saravanampatti. Clear title, single-owner patta, and immediate registration ready.',
+  '00000000-0000-4000-8000-000000000001',
+  'Demo Residential Plot — Saravanampatti',
+  'demo-residential-plot-saravanampatti',
+  'Demonstration listing only. 5 cent east-facing residential plot in Saravanampatti, Coimbatore. No real street address or document verification is claimed.',
   'Saravanampatti, Coimbatore',
-  'Near CHIL SEZ IT Park',
+  null,
   'Coimbatore',
-  '641035',
-  5, 'cent', 850000, 'Residential',
-  'north', true, 30, false, '40 x 54 ft',
-  'dtcp', 'available', 'available', array['IT Park (5 min)', 'CBSE School', 'Bus Stop'],
-  true, 'Registration and stamp duty extra', true,
-  true, '2026-11-20', true, true,
+  null,
+  5, 'cent', 500000, 'Residential',
+  'east', false, null, false, '',
+  'not_sure', 'not_checked', 'not_checked', array[]::text[],
+  false, 'Demonstration listing — replace before go-live.', false,
+  false, null, false, false,
   'available', false
 ),
 (
-  '8 Cent Corner Plot',
-  '8-cent-corner-plot-vadavalli',
-  'Spacious 8 cent east-north corner plot overlooking the Marudhamalai foothills. Surrounded by newly built independent villas, underground EB cabling, and corporation drinking water pipeline.',
-  'Vadavalli, Coimbatore',
-  'Near Bharathiar University',
+  '00000000-0000-4000-8000-000000000002',
+  'Demo Agricultural Land — Pollachi',
+  'demo-agricultural-land-pollachi',
+  'Demonstration listing only. 1 acre south-facing agricultural land in Pollachi, Coimbatore. No real street address or document verification is claimed.',
+  'Pollachi, Coimbatore',
+  null,
   'Coimbatore',
-  '641046',
-  8, 'cent', 925000, 'Residential',
-  'north_east', true, 40, true, '60 x 58 ft',
-  'dtcp', 'available', 'available', array['University (3 min)', 'Supermarket', 'Hospital'],
-  false, 'Registration and legal documentation extra', true,
-  true, '2026-10-05', true, true,
-  'under_negotiation', false
+  null,
+  1, 'acre', 3500000, 'Agricultural',
+  'south', false, null, false, '',
+  'not_sure', 'not_checked', 'not_checked', array[]::text[],
+  false, 'Demonstration listing — replace before go-live.', false,
+  false, null, false, false,
+  'available', false
+)
+on conflict (id) do nothing;
+
+-- 3. Placeholder image rows (required by trg_properties_publish_guard before setting is_published = true)
+insert into public.property_images (
+  id, property_id, image_url, thumb_url, display_order
+) values
+(
+  '00000000-0000-4000-8000-000000000101',
+  '00000000-0000-4000-8000-000000000001',
+  '/brand/og-image.png',
+  '/brand/og-image.png',
+  0
 ),
 (
-  '1 Acre Agricultural Land',
-  '1-acre-agricultural-pollachi-road',
-  'Fertile red-soil 1 acre farmland with 45 yielding coconut trees, drip irrigation setup, and free agricultural EB service. Ideal for farmhouse or weekend retreat.',
-  'Pollachi Road, Coimbatore',
-  'Near Kinathukadavu NH-83',
-  'Coimbatore',
-  '642109',
-  1, 'acre', 4800000, 'Agricultural',
-  'east', true, 24, false, '200 x 217 ft',
-  'panchayat', 'available', 'available', array['NH-83 Highway', 'Town Market (10 min)'],
-  false, '', false,
-  true, '2026-11-10', true, false,
-  'sold', false
+  '00000000-0000-4000-8000-000000000102',
+  '00000000-0000-4000-8000-000000000002',
+  '/brand/og-image.png',
+  '/brand/og-image.png',
+  0
 )
-on conflict (slug) do nothing;
+on conflict (id) do nothing;
 
--- DUMMY: Private coordinates for the sample properties
-insert into public.property_private_location (property_id, latitude, longitude, map_link)
-select id, '11.0797', '77.0046', 'https://www.google.com/maps/dir/?api=1&destination=11.0797,77.0046'
-from public.properties where slug = '5-cent-residential-saravanampatti'
-on conflict (property_id) do nothing;
-
-insert into public.property_private_location (property_id, latitude, longitude, map_link)
-select id, '11.0247', '76.9016', 'https://www.google.com/maps/dir/?api=1&destination=11.0247,76.9016'
-from public.properties where slug = '8-cent-corner-plot-vadavalli'
-on conflict (property_id) do nothing;
-
-insert into public.property_private_location (property_id, latitude, longitude, map_link)
-select id, '10.8242', '77.0185', 'https://www.google.com/maps/dir/?api=1&destination=10.8242,77.0185'
-from public.properties where slug = '1-acre-agricultural-pollachi-road'
-on conflict (property_id) do nothing;
-
--- DUMMY: Private owner/deal details for the sample properties
-insert into public.property_private_details (
-  property_id, owner_name, owner_phone, survey_number, subdivision, commission_terms, min_acceptable_price, internal_notes
+-- 4. Publish the two demonstration properties so public.property_cards returns them
+update public.properties
+set is_published = true
+where id in (
+  '00000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000002'
 )
-select id, 'Senthil Kumar', '+919843011111', '245/2A', '2A1', '2% on final sale price', 4000000, 'Sample seed note — replace before launch.'
-from public.properties where slug = '5-cent-residential-saravanampatti'
-on conflict (property_id) do nothing;
-
+and is_published = false;
