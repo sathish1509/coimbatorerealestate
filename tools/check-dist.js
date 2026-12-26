@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDirs = [
-  { name: 'dist-public', dir: path.resolve(__dirname, '../client/dist-public') },
-  { name: 'dist-admin', dir: path.resolve(__dirname, '../client/dist-admin') },
+  { name: 'dist-public', dir: path.resolve(__dirname, '../dist-public') },
+  { name: 'dist-admin', dir: path.resolve(__dirname, '../dist-admin') },
 ];
 
 const FORBIDDEN = [

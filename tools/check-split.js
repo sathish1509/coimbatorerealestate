@@ -3,9 +3,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const clientDir = path.resolve(__dirname, '../client');
-const distPublicDir = path.join(clientDir, 'dist-public');
-const distAdminDir = path.join(clientDir, 'dist-admin');
+const rootDir = path.resolve(__dirname, '..');
+const clientDir = path.join(rootDir, 'client');
+const distPublicDir = path.join(rootDir, 'dist-public');
+const distAdminDir = path.join(rootDir, 'dist-admin');
 
 const FORBIDDEN_PUBLIC_STRINGS = [
   'enquiry_admin_data',

@@ -113,7 +113,7 @@ export function createAppViteConfig(target, defaultPort) {
     }
 
     const appRoot = path.resolve(__dirname, 'src/apps', target);
-    const outDir = path.resolve(__dirname, `dist-${target}`);
+    const outDir = path.resolve(__dirname, '..', `dist-${target}`);
     const mediaUrl = process.env.VITE_MEDIA_BASE_URL ?? env.VITE_MEDIA_BASE_URL ?? '';
 
     return {
