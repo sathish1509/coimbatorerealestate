@@ -138,6 +138,7 @@ export * from '@/shared/config/timing';
 export const OTP_COOLDOWN_SECONDS = OTP_RESEND_SECONDS;
 export const MAX_RECENTLY_VIEWED = RECENTLY_VIEWED_MAX;
 export const REQUIRE_LOGIN_TO_VIEW_LAND = true;
+export const REQUIRE_LOGIN_FOR_SITE = true;
 export const MAX_PHOTOS_PER_PROPERTY = 10;
 export const STALE_LISTING_DAYS = 30;
 export const VERIFICATION_STALE_MONTHS = 6;
@@ -156,6 +157,7 @@ export const BACK_FALLBACKS = [
   { pattern: '/privacy', fallback: '/' },
   { pattern: '/login', fallback: '/' },
   { pattern: '/signup', fallback: '/' },
+  { pattern: '/forgot-password', fallback: '/login' },
   { pattern: '/account', fallback: '/' },
   { pattern: '/account/saved', fallback: '/account' },
   { pattern: '/account/profile', fallback: '/account' },

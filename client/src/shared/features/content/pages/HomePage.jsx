@@ -1,14 +1,126 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { Phone, MessageCircle } from 'lucide-react';
 import { useApp } from '@/shared/context/AppContext';
+import { useAuth } from '@/shared/hooks/useAuth';
+import { REQUIRE_LOGIN_FOR_SITE } from '@/shared/config/constants';
+import { DemoBanner } from '@/shared/components/layout/DemoBanner';
 import { PageShell } from '@/shared/components/layout/PageShell';
+import { BrandLogo } from '@/shared/components/ui/BrandLogo';
 import { PropertyCardSkeleton } from '@/shared/components/ui/Skeleton';
-import { buildWhatsAppLink } from '@/shared/lib/linkBuilders';
+import { buildTelLink, buildWhatsAppLink } from '@/shared/lib/linkBuilders';
 import { PropertyCard } from '@/shared/features/properties';
+
+function WelcomeGate({ settings }) {
+  return (
+    <div className="min-h-dvh flex flex-col bg-[#12332A] text-[#FAF8F3]">
+      <Helmet>
+        <title>{settings.business_name} — Coimbatore Verified Lands</title>
+        <meta
+          name="description"
+          content="Sign up or log in to browse verified residential, agricultural and commercial lands in Coimbatore."
+        />
+      </Helmet>
+      <DemoBanner />
+      <main className="flex-1 flex flex-col items-center justify-center px-5 py-12 text-center">
+        <div className="w-full max-w-md bg-[#FAF8F3] text-[#1B1F1D] rounded-[24px] p-8 sm:p-10 shadow-xl flex flex-col items-center gap-6">
+          <div className="inline-flex items-center text-[#12332A]">
+            <BrandLogo
+              logoUrl={settings.logo_url}
+              businessName={settings.business_name}
+              className="h-12 w-auto object-contain shrink-0"
+              textClassName="font-serif font-semibold leading-none text-2xl text-[#12332A]"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[#9C7B3E] text-[11px] tracking-[2px] font-semibold uppercase">
+              {settings.tagline}
+            </div>
+            <h1 className="font-serif font-medium text-[clamp(28px,6vw,36px)] leading-tight text-[#1B1F1D]">
+              Land you can trust, priced openly.
+            </h1>
+            <p className="text-sm text-[#5E6A64] leading-relaxed">
+              Sign up or log in with your mobile number to view available lands and track enquiries.
+            </p>
+          </div>
+
+          <div className="w-full flex flex-col gap-3">
+            <Link
+              to="/signup"
+              className="min-h-[48px] w-full inline-flex items-center justify-center rounded-full bg-[#12332A] text-[#FAF8F3] font-semibold text-sm px-6 py-3.5 hover:bg-[#1A463A] active:scale-[0.98] transition-all"
+            >
+              Sign up
+            </Link>
+            <Link
+              to="/login"
+              className="min-h-[48px] w-full inline-flex items-center justify-center rounded-full border border-[#12332A] text-[#12332A] font-semibold text-sm px-6 py-3.5 hover:bg-[#12332A]/5 active:scale-[0.98] transition-all"
+            >
+              Log in
+            </Link>
+          </div>
+
+          <div className="w-full pt-4 border-t border-[#E7E2D6] flex flex-wrap items-center justify-center gap-4 text-sm">
+            {settings.phone && (
+              <a
+                href={buildTelLink(settings.phone)}
+                className="inline-flex items-center gap-1.5 text-[#12332A] font-medium min-h-[44px] hover:underline"
+              >
+                <Phone className="w-4 h-4" /> Call
+              </a>
+            )}
+            {settings.whatsapp && (
+              <a
+                href={buildWhatsAppLink(
+                  settings.whatsapp,
+                  `Hi ${settings.business_name}, I would like to enquire about land in Coimbatore.`
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-[#12332A] font-medium min-h-[44px] hover:underline"
+              >
+                <MessageCircle className="w-4 h-4" /> WhatsApp
+              </a>
+            )}
+            <Link
+              to="/contact"
+              className="text-[#5E6A64] font-medium min-h-[44px] inline-flex items-center hover:text-[#12332A] hover:underline"
+            >
+              Contact
+            </Link>
+          </div>
+
+          <Link
+            to="/privacy"
+            className="text-xs text-[#5E6A64] hover:text-[#12332A] hover:underline -mt-3"
+          >
+            Privacy policy
+          </Link>
+        </div>
+      </main>
+    </div>
+  );
+}
 
 export default function HomePage() {
   const { properties, propertiesLoading, propertiesError, refreshProperties, settings } = useApp();
+  const { user, loading: authLoading } = useAuth();
+
+  if (REQUIRE_LOGIN_FOR_SITE) {
+    if (authLoading) {
+      return (
+        <div className="min-h-dvh bg-[#FAF8F3] flex items-center justify-center text-[#5E6A64] text-base">
+          Loading...
+        </div>
+      );
+    }
+    if (user) {
+      return <Navigate to="/lands" replace />;
+    }
+    return <WelcomeGate settings={settings} />;
+  }
+
   const featured = properties
     .filter((p) => p.is_published)
     .sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)))

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { ENQUIRY_PURPOSES } from '@/shared/config/constants';
+import { ENQUIRY_PURPOSES, REQUIRE_LOGIN_FOR_SITE } from '@/shared/config/constants';
 import { ProtectedRoute } from '@/apps/public/ProtectedRoute';
 import {
   AboutPage,
@@ -10,7 +10,7 @@ import {
   PrivacyPage,
 } from '@/shared/features/content';
 import { PropertiesPage, PropertyDetailsPage } from '@/shared/features/properties';
-import { LoginPage, SignupPage } from '@/shared/features/customers';
+import { ForgotPasswordPage, LoginPage, SignupPage } from '@/shared/features/customers';
 
 const AccountPage = lazy(() => import('@/shared/features/customers/pages/AccountPage'));
 
@@ -22,22 +22,58 @@ function RouteLoader() {
   );
 }
 
+function MaybeProtected({ children }) {
+  if (!REQUIRE_LOGIN_FOR_SITE) return children;
+  return <ProtectedRoute>{children}</ProtectedRoute>;
+}
+
 export function PublicRouter() {
   return (
     <Suspense fallback={<RouteLoader />}>
       <Routes>
-        {/* Public Storefront */}
+        {/* Always open without login */}
         <Route path="/" element={<HomePage />} />
-        <Route path="/lands" element={<PropertiesPage />} />
-        <Route path="/lands/:slug" element={<PropertyDetailsPage />} />
-        <Route path="/sell" element={<ContactPage defaultIntent={ENQUIRY_PURPOSES.SELL} />} />
-        <Route path="/about" element={<AboutPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/contact" element={<ContactPage defaultIntent={ENQUIRY_PURPOSES.BUY} />} />
         <Route path="/privacy" element={<PrivacyPage />} />
 
-        {/* Customer Auth & Account */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
+        {/* Gated when REQUIRE_LOGIN_FOR_SITE is true; open browsing when false */}
+        <Route
+          path="/lands"
+          element={
+            <MaybeProtected>
+              <PropertiesPage />
+            </MaybeProtected>
+          }
+        />
+        <Route
+          path="/lands/:slug"
+          element={
+            <MaybeProtected>
+              <PropertyDetailsPage />
+            </MaybeProtected>
+          }
+        />
+        <Route
+          path="/sell"
+          element={
+            <MaybeProtected>
+              <ContactPage defaultIntent={ENQUIRY_PURPOSES.SELL} />
+            </MaybeProtected>
+          }
+        />
+        <Route
+          path="/about"
+          element={
+            <MaybeProtected>
+              <AboutPage />
+            </MaybeProtected>
+          }
+        />
+
+        {/* Always protected customer account routes */}
         <Route
           path="/account"
           element={

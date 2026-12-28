@@ -1,7 +1,7 @@
 # Platform Workflow & Rules
 
 ## 1. The Two Sites
-- **Public Website (`https://coimbatorerealestate.live`)**: Built from `client/src/apps/public/` into `dist-public`. Serves visitors and signed-in customers. Contains zero admin code, routes, or internal fields.
+- **Public Website (`https://coimbatorerealestate.live`)**: Built from `client/src/apps/public/` into `dist-public`. Uses Welcome Gate (`REQUIRE_LOGIN_FOR_SITE = true`), DiOTP OTP at sign-up and password reset, and phone + password sign-in (see `docs/OTP_DIOTP.md`). Contains zero admin code, routes, or internal fields.
 - **Admin Workspace (`https://admin.coimbatorerealestate.live`)**: Built from `client/src/apps/admin/` into `dist-admin`. Protected by Cloudflare Access, email + password + Turnstile login, `profiles.role = 'admin'`, and TOTP MFA (`aal2`).
 
 ---

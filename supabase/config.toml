@@ -12,3 +12,15 @@ enable_confirmations = true
 "919999999999" = "123456"
 "919843011204" = "123456"
 
+[functions.otp-send]
+verify_jwt = false
+
+[functions.otp-verify]
+verify_jwt = false
+
+[functions.complete-signup]
+verify_jwt = false
+
+[functions.reset-password]
+verify_jwt = false
+

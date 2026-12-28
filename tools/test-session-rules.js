@@ -242,3 +242,84 @@ test('AdminSidebar MFA banner visibility requires factor_type totp and status ve
     true
   );
 });
+
+test('Password validation rules enforce minimum length and reject common passwords', () => {
+  assert.equal(timing.PASSWORD_MIN_LENGTH, 8);
+  assert.equal(timing.SIGNUP_COMPLETION_TOKEN_MINUTES, 10);
+  assert.equal(timing.SIGNIN_MAX_ATTEMPTS_UI, 5);
+
+  const validatorsSrc = fs.readFileSync(
+    path.join(repoRoot, 'client/src/shared/lib/validators.js'),
+    'utf8'
+  );
+  assert.match(validatorsSrc, /export function validatePassword/);
+  assert.match(validatorsSrc, /export function getPasswordStrength/);
+  assert.match(validatorsSrc, /PASSWORD_MIN_LENGTH/);
+  assert.match(validatorsSrc, /'password123'/);
+});
+
+test('Customer sign-in uses generic error and reset/signup do not reveal accounts', () => {
+  const authSrc = fs.readFileSync(
+    path.join(repoRoot, 'client/src/shared/services/authService.js'),
+    'utf8'
+  );
+  assert.match(authSrc, /Phone number or password is incorrect\./);
+  assert.match(authSrc, /callAuthFunction\('otp-send'/);
+  assert.match(authSrc, /callAuthFunction\('otp-verify'/);
+  assert.match(authSrc, /callAuthFunction\('complete-signup'/);
+  assert.match(authSrc, /callAuthFunction\('reset-password'/);
+  assert.doesNotMatch(authSrc, /supabaseClient\.auth\.signInWithOtp/);
+  assert.doesNotMatch(authSrc, /supabaseClient\.auth\.verifyOtp/);
+
+  const otpSendSrc = fs.readFileSync(
+    path.join(repoRoot, 'supabase/functions/otp-send/index.ts'),
+    'utf8'
+  );
+  assert.match(otpSendSrc, /shouldSuppress/);
+  assert.match(otpSendSrc, /padTiming/);
+  assert.match(otpSendSrc, /verifyTurnstileToken/);
+  assert.match(otpSendSrc, /status:\s*'suppressed'/);
+
+  const otpVerifySrc = fs.readFileSync(
+    path.join(repoRoot, 'supabase/functions/otp-verify/index.ts'),
+    'utf8'
+  );
+  assert.match(otpVerifySrc, /Increment attempts FIRST/);
+  assert.match(otpVerifySrc, /completion_token_hash/);
+  assert.match(otpVerifySrc, /row\.status === 'used' \|\| row\.status === 'verified'/);
+});
+
+test('Welcome gate flag defaults true and guards non-public routes', () => {
+  const constantsSrc = fs.readFileSync(
+    path.join(repoRoot, 'client/src/shared/config/constants.js'),
+    'utf8'
+  );
+  assert.match(constantsSrc, /export const REQUIRE_LOGIN_FOR_SITE = true;/);
+
+  const routerSrc = fs.readFileSync(
+    path.join(repoRoot, 'client/src/apps/public/router.jsx'),
+    'utf8'
+  );
+  assert.match(routerSrc, /MaybeProtected/);
+  assert.match(routerSrc, /path="\/forgot-password"/);
+  assert.match(routerSrc, /REQUIRE_LOGIN_FOR_SITE/);
+
+  const homeSrc = fs.readFileSync(
+    path.join(repoRoot, 'client/src/shared/features/content/pages/HomePage.jsx'),
+    'utf8'
+  );
+  assert.match(homeSrc, /function WelcomeGate/);
+  assert.match(homeSrc, /to="\/signup"/);
+  assert.match(homeSrc, /to="\/login"/);
+  assert.match(homeSrc, /to="\/privacy"/);
+  assert.match(homeSrc, /<Navigate to="\/lands" replace \/>/);
+
+  const mig018 = fs.readFileSync(
+    path.join(repoRoot, 'supabase/migrations/018_revoke_anon_land_access.sql'),
+    'utf8'
+  );
+  assert.match(mig018, /revoke all on public\.property_cards from public, anon;/i);
+  assert.match(mig018, /revoke all on public\.properties from public, anon;/i);
+  assert.match(mig018, /revoke all on public\.property_images from public, anon;/i);
+  assert.match(mig018, /grant select on public\.business_settings to anon, authenticated;/i);
+});

@@ -99,14 +99,19 @@ async function main() {
     });
   }
 
-  for (const gated of ['properties', 'property_images']) {
-    allPass &&= await check(`Anon cannot read base ${gated}`, async () => {
+  for (const gated of ['property_cards', 'properties', 'property_images']) {
+    allPass &&= await check(`Anon cannot read ${gated}`, async () => {
       const r = await restGet(`${gated}?select=*`, ANON_KEY);
       const blockedOrEmpty =
         r.status === 401 || r.status === 403 || (Array.isArray(r.json) && r.json.length === 0);
       return { ok: blockedOrEmpty, detail: `HTTP ${r.status}` };
     });
   }
+
+  allPass &&= await check('Anon can still read business_settings', async () => {
+    const r = await restGet('business_settings?select=id,business_name,phone,whatsapp&id=eq.1', ANON_KEY);
+    return { ok: r.status === 200, detail: `HTTP ${r.status}` };
+  });
 
   // Two-customer enquiry isolation check
   if (process.env.TEST_CUSTOMER2_PHONE && process.env.TEST_CUSTOMER2_OTP) {

@@ -141,12 +141,16 @@ begin
   perform set_config('request.jwt.claims', '', true);
   set local role anon;
 
-  -- Positive: guest sees published property cards via property_cards view
-  select count(*) into v_cnt from public.property_cards where id = v_pub_prop_id;
-  if v_cnt <> 1 then raise exception 'Guest should see published properties in property_cards'; end if;
+  -- Negative: guest has no SELECT privilege on property_cards, base properties, or property_images (Welcome Gate, migration 018)
+  begin
+    perform count(*) from public.property_cards;
+    raise exception 'Guest should not have SELECT privilege on property_cards';
+  exception when insufficient_privilege then
+    null;
+  end;
 
-  select count(*) into v_cnt from public.property_cards where id = v_draft_prop_id;
-  if v_cnt <> 0 then raise exception 'Guest must not see draft properties in property_cards'; end if;
+  -- Positive: guest can still read business_settings (public contact details)
+  perform count(*) from public.business_settings;
 
   -- Negative: guest has no SELECT privilege on base properties or property_images
   begin

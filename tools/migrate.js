@@ -16,9 +16,14 @@ async function runMigrations() {
     process.exit(1);
   }
 
-  // Never apply any seed files during migrations.
+  // Never apply any seed or rollback (.down.sql) files during migrations.
   const files = (await fs.readdir(migrationsDir))
-    .filter((f) => f.endsWith('.sql') && !f.toLowerCase().includes('seed'))
+    .filter(
+      (f) =>
+        f.endsWith('.sql') &&
+        !f.toLowerCase().endsWith('.down.sql') &&
+        !f.toLowerCase().includes('seed')
+    )
     .sort();
 
   const pool = new pg.Pool({

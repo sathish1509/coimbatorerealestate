@@ -10,7 +10,13 @@ import { mapOtpError } from '@/shared/lib/validators';
 import { authService } from '@/shared/services/authService';
 import { TurnstileWidget } from '@/shared/features/customers/components/TurnstileWidget';
 
-export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onResend }) {
+export function OtpVerificationStep({
+  phoneE164,
+  requestId,
+  onChangeNumber,
+  onVerified,
+  onResend,
+}) {
   const [token, setToken] = useState('');
   const [countdown, setCountdown] = useState(OTP_RESEND_SECONDS);
   const [verifying, setVerifying] = useState(false);
@@ -47,9 +53,9 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
 
     setVerifying(true);
     setErrorMsg(null);
-    const { user, error } = await authService.verifyOtp(phoneE164, cleaned);
+    const { completionToken, error } = await authService.verifyOtp(requestId, cleaned);
 
-    if (error || !user) {
+    if (error || !completionToken) {
       const rawMsg = String(error?.message || '').toLowerCase();
       const isExpired = rawMsg.includes('expired') || rawMsg.includes('otp_expired');
       const nextAttempts = wrongAttempts + 1;
@@ -73,7 +79,7 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
       return;
     }
 
-    await onVerified(user.id);
+    await onVerified(completionToken);
     setVerifying(false);
   };
 
@@ -108,7 +114,7 @@ export function OtpVerificationStep({ phoneE164, onChangeNumber, onVerified, onR
         Verify your number
       </h1>
       <p className="text-sm text-[#5E6A64] leading-relaxed">
-        Enter the 6-digit code sent to <strong className="text-[#1B1F1D]">{phoneE164}</strong>.
+        If <strong className="text-[#1B1F1D]">{phoneE164}</strong> is eligible, a 6-digit code has been sent.
         {' '}Code valid for {expiryMinutes} minutes.
         {IS_MOCK_MODE && (
           <span className="block mt-1 text-xs text-[#7A5C1E] bg-[#F3E9D2] px-2.5 py-1 rounded-lg">

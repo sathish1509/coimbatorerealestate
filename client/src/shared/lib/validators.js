@@ -1,4 +1,56 @@
-import { OTP_RESEND_SECONDS } from '@/shared/config/timing';
+import { OTP_RESEND_SECONDS, PASSWORD_MIN_LENGTH } from '@/shared/config/timing';
+
+const COMMON_PASSWORDS = new Set([
+  '12345678',
+  '123456789',
+  '1234567890',
+  'password',
+  'password1',
+  'password123',
+  'qwerty123',
+  'qwertyui',
+  '11111111',
+  '00000000',
+  '87654321',
+  'iloveyou',
+  'welcome1',
+  'letmein1',
+  'india123',
+  'coimbatore',
+]);
+
+export function validatePassword(password) {
+  const pw = String(password || '');
+  if (pw.length < PASSWORD_MIN_LENGTH) {
+    return { ok: false, error: `Password must be at least ${PASSWORD_MIN_LENGTH} characters long.` };
+  }
+  if (pw.length > 128) {
+    return { ok: false, error: 'Password must be 128 characters or fewer.' };
+  }
+  if (COMMON_PASSWORDS.has(pw.toLowerCase().trim()) || /^admin\d*$/i.test(pw.trim())) {
+    return { ok: false, error: 'Please choose a stronger, less common password.' };
+  }
+  if (/^(.)\1+$/.test(pw)) {
+    return { ok: false, error: 'Please choose a stronger password.' };
+  }
+  return { ok: true, error: null };
+}
+
+export function getPasswordStrength(password) {
+  const pw = String(password || '');
+  if (!pw) return { score: 0, label: '', color: 'bg-[#E7E2D6]' };
+  let score = 0;
+  if (pw.length >= PASSWORD_MIN_LENGTH) score += 1;
+  if (pw.length >= 12) score += 1;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score += 1;
+  if (/\d/.test(pw)) score += 1;
+  if (/[^a-zA-Z0-9]/.test(pw)) score += 1;
+  const check = validatePassword(pw);
+  if (!check.ok) return { score: 1, label: 'Weak', color: 'bg-[#C0392B]' };
+  if (score <= 2) return { score: 2, label: 'Fair', color: 'bg-[#D97706]' };
+  if (score <= 3) return { score: 3, label: 'Good', color: 'bg-[#2E7D5B]' };
+  return { score: 4, label: 'Strong', color: 'bg-[#12332A]' };
+}
 
 export function normalizeIndianPhone(phone) {
   const digits = String(phone || '').replace(/\D/g, '');

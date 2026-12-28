@@ -1,18 +1,76 @@
-import { IS_MOCK_MODE } from '@/shared/config/env';
+import { IS_MOCK_MODE, SUPABASE_ANON_KEY, SUPABASE_URL } from '@/shared/config/env';
 import { USER_ROLES } from '@/shared/config/constants';
-import { CUSTOMER_SESSION_MAX_DAYS } from '@/shared/config/timing';
+import { CUSTOMER_SESSION_MAX_DAYS, OTP_EXPIRY_SECONDS } from '@/shared/config/timing';
 import { clearPendingAction } from '@/shared/lib/pendingAction';
 import { supabaseClient } from '@/shared/lib/supabaseClient';
+import { validatePassword } from '@/shared/lib/validators';
 import { mockStore } from '@/shared/services/mockStore';
 
+export const GENERIC_SIGNIN_ERROR = 'Phone number or password is incorrect.';
 const CUSTOMER_LOGIN_AT_KEY = 'sl_customer_login_at_v1';
 const AUTH_SYNC_CHANNEL = 'sl-public-auth-sync';
 const AUTH_SIGNOUT_PING_KEY = 'sl_public_signout_ping_v1';
+const MOCK_ACCOUNTS_KEY = 'sl_mock_pw_hashes_v1';
 
 const authListeners = new Set();
 
 function notifyMockAuth(session) {
   authListeners.forEach((cb) => cb(session));
+}
+
+async function hashMockPassword(phoneE164, password) {
+  const data = new TextEncoder().encode(`mock:${phoneE164}:${password}`);
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return `len:${password.length}`;
+}
+
+function getMockAccounts() {
+  try {
+    return JSON.parse(localStorage.getItem(MOCK_ACCOUNTS_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function setMockAccounts(map) {
+  try {
+    localStorage.setItem(MOCK_ACCOUNTS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function callAuthFunction(fnName, body) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    return { data: null, error: { message: 'Supabase not configured.', status: 500 } };
+  }
+  try {
+    const res = await fetch(`${SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/${fnName}`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        data: null,
+        error: { message: json?.error || 'Request failed. Please try again.', status: res.status },
+      };
+    }
+    return { data: json, error: null };
+  } catch {
+    return {
+      data: null,
+      error: { message: 'Network error. Please check your internet connection and try again.', status: 0 },
+    };
+  }
 }
 
 export function recordCustomerLoginAt(ts = Date.now()) {
@@ -81,6 +139,9 @@ export function subscribePublicAuthSync(onRemoteSignOut) {
   return () => cleanups.forEach((fn) => fn());
 }
 
+// In-memory mock OTP request map for Demo Mode (never persists codes/tokens)
+const mockOtpState = new Map();
+
 const mockAuthImpl = {
   async getSessionAndRole() {
     const session = mockStore.getSession();
@@ -95,12 +156,86 @@ const mockAuthImpl = {
     authListeners.add(callback);
     return () => authListeners.delete(callback);
   },
-  async sendOtp() {
+  async sendOtp(phoneE164, _captchaToken, purpose = 'signup') {
+    const requestId = `mock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    mockOtpState.set(requestId, {
+      phoneE164,
+      purpose,
+      attempts: 0,
+      status: 'sent',
+      expiresAt: Date.now() + OTP_EXPIRY_SECONDS * 1000,
+    });
+    return { requestId, expiresIn: OTP_EXPIRY_SECONDS, error: null };
+  },
+  async verifyOtp(requestId, code) {
+    const row = mockOtpState.get(requestId);
+    if (!row || row.status !== 'sent') {
+      return { completionToken: null, expiresIn: 0, error: { message: 'Invalid verification code.' } };
+    }
+    if (row.expiresAt <= Date.now()) {
+      row.status = 'expired';
+      return { completionToken: null, expiresIn: 0, error: { message: 'This verification code has expired.' } };
+    }
+    if (row.attempts >= 5) {
+      row.status = 'blocked';
+      return { completionToken: null, expiresIn: 0, error: { message: 'Too many wrong attempts.' } };
+    }
+    row.attempts += 1;
+    if (String(code).trim() !== '123456') {
+      return { completionToken: null, expiresIn: 0, error: { message: 'Invalid verification code.' } };
+    }
+    const completionToken = `mock_tok_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    row.status = 'verified';
+    row.completionToken = completionToken;
+    row.completionExpiresAt = Date.now() + 10 * 60 * 1000;
+    return { completionToken, expiresIn: 600, error: null };
+  },
+  async completeSignup({ completionToken, phoneE164, password, name, purpose }) {
+    const pwCheck = validatePassword(password);
+    if (!pwCheck.ok) return { user: null, error: { message: pwCheck.error } };
+    const entry = Array.from(mockOtpState.values()).find(
+      (r) => r.completionToken === completionToken && r.purpose === 'signup' && r.status === 'verified'
+    );
+    if (!entry || entry.phoneE164 !== phoneE164 || entry.completionExpiresAt <= Date.now()) {
+      return { user: null, error: { message: 'Invalid or expired verification session.' } };
+    }
+    entry.status = 'used';
+    const accounts = getMockAccounts();
+    accounts[phoneE164] = await hashMockPassword(phoneE164, password);
+    setMockAccounts(accounts);
+    const userId = `mock-user-${phoneE164.replace(/\D/g, '')}`;
+    const profiles = mockStore.getProfiles();
+    profiles[userId] = {
+      id: userId,
+      name: name || '',
+      phone: phoneE164,
+      purpose: purpose === 'sell' ? 'sell' : 'buy',
+      created_at: profiles[userId]?.created_at || new Date().toISOString(),
+    };
+    mockStore.setProfiles(profiles);
+    return { user: { id: userId, phone: phoneE164 }, error: null };
+  },
+  async resetPassword({ completionToken, phoneE164, newPassword }) {
+    const pwCheck = validatePassword(newPassword);
+    if (!pwCheck.ok) return { error: { message: pwCheck.error } };
+    const entry = Array.from(mockOtpState.values()).find(
+      (r) => r.completionToken === completionToken && r.purpose === 'reset' && r.status === 'verified'
+    );
+    if (!entry || entry.phoneE164 !== phoneE164 || entry.completionExpiresAt <= Date.now()) {
+      return { error: { message: 'Invalid or expired verification session.' } };
+    }
+    entry.status = 'used';
+    const accounts = getMockAccounts();
+    accounts[phoneE164] = await hashMockPassword(phoneE164, newPassword);
+    setMockAccounts(accounts);
     return { error: null };
   },
-  async verifyOtp(phoneE164, token) {
-    if (token !== '123456') {
-      return { user: null, error: { message: 'Invalid otp token' } };
+  async signInWithPassword(phoneE164, password) {
+    const accounts = getMockAccounts();
+    const expected = accounts[phoneE164];
+    const actual = await hashMockPassword(phoneE164, password);
+    if (!expected || expected !== actual) {
+      return { user: null, error: { message: GENERIC_SIGNIN_ERROR } };
     }
     const userId = `mock-user-${phoneE164.replace(/\D/g, '')}`;
     const user = { id: userId, phone: phoneE164 };
@@ -109,6 +244,21 @@ const mockAuthImpl = {
     recordCustomerLoginAt();
     notifyMockAuth(session);
     return { user, error: null };
+  },
+  async changePassword(currentPassword, newPassword) {
+    const session = mockStore.getSession();
+    const phoneE164 = session?.user?.phone;
+    if (!phoneE164) return { error: { message: 'Please sign in again.' } };
+    const pwCheck = validatePassword(newPassword);
+    if (!pwCheck.ok) return { error: { message: pwCheck.error } };
+    const accounts = getMockAccounts();
+    const actual = await hashMockPassword(phoneE164, currentPassword);
+    if (!accounts[phoneE164] || accounts[phoneE164] !== actual) {
+      return { error: { message: 'Current password is incorrect.' } };
+    }
+    accounts[phoneE164] = await hashMockPassword(phoneE164, newPassword);
+    setMockAccounts(accounts);
+    return { error: null };
   },
   async getCustomerProfile(userId) {
     return { data: mockStore.getProfiles()[userId] || null, error: null };
@@ -199,28 +349,97 @@ const realAuthImpl = {
     });
     return () => subscription.unsubscribe();
   },
-  async sendOtp(phoneE164, captchaToken) {
-    if (!supabaseClient) return { error: { message: 'Supabase not configured.' } };
+  async sendOtp(phoneE164, captchaToken, purpose = 'signup') {
     if (!captchaToken) {
-      return { error: { message: 'CAPTCHA token is required.' } };
+      return { requestId: null, expiresIn: 0, error: { message: 'CAPTCHA token is required.' } };
     }
-    const { error } = await supabaseClient.auth.signInWithOtp({
+    const { data, error } = await callAuthFunction('otp-send', {
       phone: phoneE164,
-      options: { captchaToken },
+      purpose,
+      turnstile_token: captchaToken,
     });
-    return { error };
+    if (error || !data?.request_id) {
+      return { requestId: null, expiresIn: 0, error: error || { message: 'Unable to send OTP.' } };
+    }
+    return {
+      requestId: data.request_id,
+      expiresIn: data.expires_in || OTP_EXPIRY_SECONDS,
+      error: null,
+    };
   },
-  async verifyOtp(phoneE164, token) {
-    if (!supabaseClient) return { user: null, error: { message: 'Supabase not configured.' } };
-    const { data, error } = await supabaseClient.auth.verifyOtp({
-      phone: phoneE164,
-      token,
-      type: 'sms',
+  async verifyOtp(requestId, code) {
+    const { data, error } = await callAuthFunction('otp-verify', {
+      request_id: requestId,
+      code,
     });
-    if (!error && data?.user) {
-      recordCustomerLoginAt();
+    if (error || !data?.completion_token) {
+      return { completionToken: null, expiresIn: 0, error: error || { message: 'Invalid verification code.' } };
     }
-    return { user: data?.user || null, error };
+    return {
+      completionToken: data.completion_token,
+      expiresIn: data.expires_in || 600,
+      error: null,
+    };
+  },
+  async completeSignup({ completionToken, phoneE164, password, name, purpose }) {
+    const { data, error } = await callAuthFunction('complete-signup', {
+      completion_token: completionToken,
+      phone: phoneE164,
+      password,
+      name,
+      purpose,
+    });
+    if (error || !data?.ok) {
+      return { user: null, error: error || { message: 'Unable to complete signup.' } };
+    }
+    return { user: { id: data.user_id, phone: phoneE164 }, error: null };
+  },
+  async resetPassword({ completionToken, phoneE164, newPassword }) {
+    const { data, error } = await callAuthFunction('reset-password', {
+      completion_token: completionToken,
+      phone: phoneE164,
+      new_password: newPassword,
+    });
+    if (error || !data?.ok) {
+      return { error: error || { message: 'Unable to reset password.' } };
+    }
+    return { error: null };
+  },
+  async signInWithPassword(phoneE164, password, captchaToken) {
+    if (!supabaseClient) return { user: null, error: { message: 'Supabase not configured.' } };
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      phone: phoneE164,
+      password,
+      options: captchaToken ? { captchaToken } : undefined,
+    });
+    if (error || !data?.user) {
+      return { user: null, error: { message: GENERIC_SIGNIN_ERROR } };
+    }
+    recordCustomerLoginAt();
+    return { user: data.user, error: null };
+  },
+  async changePassword(currentPassword, newPassword) {
+    if (!supabaseClient) return { error: { message: 'Supabase not configured.' } };
+    const pwCheck = validatePassword(newPassword);
+    if (!pwCheck.ok) return { error: { message: pwCheck.error } };
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const phone = sessionData?.session?.user?.phone;
+    if (!phone) return { error: { message: 'Please sign in again.' } };
+
+    // Verify current password before updating
+    const { error: checkErr } = await supabaseClient.auth.signInWithPassword({
+      phone,
+      password: currentPassword,
+    });
+    if (checkErr) {
+      return { error: { message: 'Current password is incorrect.' } };
+    }
+
+    const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+    if (error) {
+      return { error: { message: 'Could not update password. Please try again.' } };
+    }
+    return { error: null };
   },
   async getCustomerProfile(userId) {
     if (!supabaseClient) return { data: null, error: null };

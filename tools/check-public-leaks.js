@@ -59,43 +59,40 @@ async function main() {
 
   let failed = false;
 
-  // 1. Public Supabase REST API response for published property cards
-  const apiUrl = `${supaUrl}/rest/v1/property_cards?select=*`;
-  const apiBody = await fetchText(apiUrl, {
-    apikey: anonKey,
-    Authorization: `Bearer ${anonKey}`,
-  });
-  const apiLeaks = findLeaks(apiBody);
-  if (apiLeaks.length > 0) {
-    console.error(`FAIL: Public property_cards API response leaked: ${apiLeaks.join(', ')}`);
-    failed = true;
-  } else {
-    console.log('PASS: Public property_cards REST API response contains no private fields.');
-  }
-
-  // Confirm anon cannot read base properties or property_images
-  const basePropRes = await fetch(`${supaUrl}/rest/v1/properties?select=*`, {
-    headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
-  });
-  if (basePropRes.ok) {
-    const baseData = await basePropRes.json().catch(() => []);
-    if (Array.isArray(baseData) && baseData.length > 0) {
-      console.error('FAIL: Anon was able to read rows from base properties table.');
+  // 1. Anon MUST receive zero land data from property_cards, properties, and property_images
+  for (const gated of ['property_cards', 'properties', 'property_images']) {
+    const res = await fetch(`${supaUrl}/rest/v1/${gated}?select=*`, {
+      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+    });
+    if (res.ok) {
+      const data = await res.json().catch(() => []);
+      if (Array.isArray(data) && data.length > 0) {
+        console.error(`FAIL: Anon was able to read ${data.length} rows from ${gated}.`);
+        failed = true;
+      } else {
+        console.log(`PASS: Anon received 0 rows from ${gated} (HTTP ${res.status}).`);
+      }
+    } else if (res.status === 401 || res.status === 403) {
+      console.log(`PASS: Anon denied access to ${gated} (HTTP ${res.status}).`);
+    } else {
+      console.error(`FAIL: Unexpected HTTP ${res.status} checking anon access to ${gated}.`);
       failed = true;
     }
   }
 
-  let firstSlug = null;
-  try {
-    const parsed = JSON.parse(apiBody);
-    firstSlug = parsed[0]?.slug || null;
-  } catch {
-    firstSlug = null;
+  // 2. Anon CAN still read public business_settings (contact details for Welcome Gate)
+  const settingsRes = await fetch(`${supaUrl}/rest/v1/business_settings?select=*&id=eq.1`, {
+    headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+  });
+  if (!settingsRes.ok) {
+    console.error(`FAIL: Anon could not read business_settings (HTTP ${settingsRes.status}).`);
+    failed = true;
+  } else {
+    console.log('PASS: Anon can read business_settings.');
   }
 
-  // 2. Public HTML pages
-  const pages = ['/', '/lands'];
-  if (firstSlug) pages.push(`/lands/${firstSlug}`);
+  // 3. Public HTML pages
+  const pages = ['/', '/login', '/signup', '/forgot-password', '/contact', '/privacy'];
 
   for (const p of pages) {
     const html = await fetchText(`${siteUrl}${p}`);

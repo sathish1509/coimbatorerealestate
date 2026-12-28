@@ -40,3 +40,12 @@ export const RECENTLY_VIEWED_MAX = 10;
 // Whether Cloudflare Turnstile tokens are single-use and must be reset after each submit.
 export const TURNSTILE_TOKEN_SINGLE_USE = true;
 
+// Minimum password length for customer sign up, password reset, and change password.
+export const PASSWORD_MIN_LENGTH = 8;
+
+// Minutes a verified OTP completion token remains valid to finish sign up or password reset.
+export const SIGNUP_COMPLETION_TOKEN_MINUTES = 10;
+
+// UI-only guidance limit for consecutive failed sign-in attempts (real enforcement is Supabase rate limits + Turnstile).
+export const SIGNIN_MAX_ATTEMPTS_UI = 5;
+
