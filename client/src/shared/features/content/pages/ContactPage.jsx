@@ -54,7 +54,7 @@ export default function ContactPage({ defaultIntent = ENQUIRY_PURPOSES.BUY }) {
                   `Hi ${settings.business_name}, I would like to get in touch.`
                 )}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="min-h-[44px] inline-flex items-center justify-center rounded-full bg-[#B08D4A] text-[#12332A] hover:bg-[#9C7B3E] active:scale-[0.98] transition-all duration-150 px-7 py-3 text-sm font-semibold shadow-xs"
               >
                 WhatsApp

@@ -323,7 +323,7 @@ export default function PropertyDetailsPage() {
               <a
                 href={buildWhatsAppLink(settings.whatsapp, waMessage)}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-full bg-[#B08D4A] text-[#12332A] text-sm font-semibold py-3 px-4"
               >
                 WhatsApp

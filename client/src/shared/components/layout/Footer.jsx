@@ -30,7 +30,7 @@ export function Footer() {
           <a
             href={buildWhatsAppLink(settings.whatsapp, 'Hi, I would like to enquire about a land listing.')}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="min-h-[44px] inline-flex items-center transition-colors hover:text-[#FAF8F3]"
           >
             WhatsApp

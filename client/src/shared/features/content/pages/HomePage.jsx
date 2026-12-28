@@ -77,7 +77,7 @@ function WelcomeGate({ settings }) {
                   `Hi ${settings.business_name}, I would like to enquire about land in Coimbatore.`
                 )}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-[#12332A] font-medium min-h-[44px] hover:underline"
               >
                 <MessageCircle className="w-4 h-4" /> WhatsApp
@@ -167,7 +167,7 @@ export default function HomePage() {
                 `Hi ${settings.business_name}, I am looking for verified land in Coimbatore.`
               )}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="min-h-[44px] inline-flex items-center justify-center rounded-full border border-[#6E8A7C] text-[#FAF8F3] px-8 py-4 text-[15px] font-medium hover:bg-white/8 hover:border-[#94B0A2] active:scale-[0.98] transition-all duration-150 w-full sm:w-auto"
             >
               WhatsApp us

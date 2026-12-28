@@ -13,6 +13,7 @@ const AdminVisitsPage = lazy(() => import('@/apps/admin/pages/AdminVisitsPage'))
 const AdminViewsPage = lazy(() => import('@/apps/admin/pages/AdminViewsPage'));
 const AdminCustomersPage = lazy(() => import('@/apps/admin/pages/AdminCustomersPage'));
 const AdminSettingsPage = lazy(() => import('@/apps/admin/pages/AdminSettingsPage'));
+const AdminNotFoundPage = lazy(() => import('@/apps/admin/pages/AdminNotFoundPage'));
 
 function RouteLoader() {
   return (
@@ -115,7 +116,7 @@ export function AdminRouter() {
             </AdminRoute>
           }
         />
-        <Route path="*" element={<RootRedirect />} />
+        <Route path="*" element={<AdminNotFoundPage />} />
       </Routes>
     </Suspense>
   );

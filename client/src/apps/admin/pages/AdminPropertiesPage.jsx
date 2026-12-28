@@ -161,7 +161,7 @@ export default function AdminPropertiesPage() {
                           prop.location
                         )}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="min-h-[44px] inline-flex items-center font-semibold text-[#12332A]"
                       >
                         Directions
@@ -226,7 +226,7 @@ export default function AdminPropertiesPage() {
                         <td className="p-4">{prop.is_published ? 'Yes' : 'No'}</td>
                         <td className="p-4 whitespace-nowrap space-x-2">
                           <Link
-                            to={`/admin/properties/${prop.id}/edit`}
+                            to={`/properties/${prop.id}/edit`}
                             className="text-[#12332A] font-semibold hover:underline"
                           >
                             Edit
@@ -241,7 +241,7 @@ export default function AdminPropertiesPage() {
                                   prop.location
                                 )}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 className="text-[#12332A] font-semibold hover:underline"
                               >
                                 Directions

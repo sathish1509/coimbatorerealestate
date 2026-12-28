@@ -416,7 +416,7 @@ export default function AdminViewsPage() {
                             </div>
                           </div>
                           <Link
-                            to="/admin/enquiries"
+                            to="/enquiries"
                             className="min-h-[36px] inline-flex items-center rounded-full bg-[#B08D4A] text-[#12332A] px-3.5 py-1.5 font-semibold shrink-0"
                           >
                             Open enquiries

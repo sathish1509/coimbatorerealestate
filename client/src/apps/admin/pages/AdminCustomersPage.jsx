@@ -353,7 +353,7 @@ export default function AdminCustomersPage() {
                     <a
                       href={buildWhatsAppLink(c.phone, `Hi ${c.name || ''},`)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="min-h-[44px] inline-flex items-center text-[#12332A]"
                     >
                       WhatsApp
@@ -404,7 +404,7 @@ export default function AdminCustomersPage() {
                           <a
                             href={buildWhatsAppLink(c.phone, `Hi ${c.name || ''},`)}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="text-xs font-semibold text-[#7A5C1E] hover:underline"
                           >
                             WA
@@ -488,13 +488,13 @@ export default function AdminCustomersPage() {
               <a
                 href={buildWhatsAppLink(selectedCustomer.phone, `Hi ${selectedCustomer.name || ''},`)}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="min-h-[44px] inline-flex items-center gap-1.5 rounded-full bg-[#B08D4A] text-[#12332A] px-5 py-2 text-xs font-semibold"
               >
                 <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
               </a>
               <Link
-                to="/admin/enquiries"
+                to="/enquiries"
                 className="min-h-[44px] inline-flex items-center rounded-full bg-[#F2EEE3] text-[#12332A] px-5 py-2 text-xs font-semibold"
               >
                 Open enquiries
@@ -577,7 +577,7 @@ export default function AdminCustomersPage() {
                 <ul className="space-y-1.5 text-xs">
                   {detailEnquiries.map((e) => (
                     <li key={e.id} className="flex justify-between gap-2">
-                      <Link to="/admin/enquiries" className="text-[#12332A] underline truncate">
+                      <Link to="/enquiries" className="text-[#12332A] underline truncate">
                         {propMap[e.property_id]?.title || e.sell_location || 'Enquiry'}
                       </Link>
                       <span className="text-[#5E6A64] shrink-0">{e.status}</span>

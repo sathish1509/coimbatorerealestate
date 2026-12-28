@@ -76,7 +76,7 @@ export function AdminSidebar({ children }) {
               <a
                 href={PUBLIC_SITE_URL}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="flex items-center gap-2 px-3 py-2 text-[#C9D3CD] hover:text-[#FAF8F3]"
               >
                 <ExternalLink className="w-4 h-4" /> View public site
@@ -143,7 +143,7 @@ export function AdminSidebar({ children }) {
                 <a
                   href={PUBLIC_SITE_URL}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="px-3.5 py-3 text-sm text-[#B08D4A]"
                   onClick={() => setOpen(false)}
                 >

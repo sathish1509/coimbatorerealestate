@@ -89,7 +89,7 @@ export default function AdminDashboardPage() {
             <div className="text-2xl sm:text-3xl font-semibold text-[#12332A] mt-1 tabular-nums">{upcomingVisits.length}</div>
           </div>
           <Link
-            to="/admin/customers?filter=follow_up_due"
+            to="/customers?filter=follow_up_due"
             className="group col-span-2 lg:col-span-4 bg-white border border-[#E7E2D6] rounded-2xl p-4 flex items-center justify-between gap-3 transition-colors hover:border-[#12332A]"
           >
             <div className="text-sm font-semibold text-[#1B1F1D]">Customers with follow-up due</div>
@@ -157,7 +157,7 @@ export default function AdminDashboardPage() {
                   <div className="text-xs text-[#9A3B2E]">{reasons.join(' · ')}</div>
                 </div>
                 <Link
-                  to={`/admin/properties/${prop.id}/edit`}
+                  to={`/properties/${prop.id}/edit`}
                   className="hidden md:inline-flex min-h-[44px] items-center text-sm font-semibold text-[#12332A] shrink-0"
                 >
                   Edit
@@ -188,7 +188,7 @@ export default function AdminDashboardPage() {
               return (
                 <Link
                   key={stage}
-                  to="/admin/enquiries"
+                  to="/enquiries"
                   className={`px-3.5 py-2 rounded-full text-xs sm:text-sm ${
                     cnt > 0 ? 'bg-[#12332A] text-[#FAF8F3]' : 'bg-[#F2EEE3] text-[#1B1F1D]'
                   }`}
@@ -204,7 +204,7 @@ export default function AdminDashboardPage() {
         <div className="bg-white border border-[#E7E2D6] rounded-2xl p-5 sm:p-6">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-serif text-2xl font-semibold text-[#1B1F1D]">Latest enquiries</h2>
-            <Link to="/admin/enquiries" className="text-sm font-semibold text-[#12332A]">
+            <Link to="/enquiries" className="text-sm font-semibold text-[#12332A]">
               View all →
             </Link>
           </div>

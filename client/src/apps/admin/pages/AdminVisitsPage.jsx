@@ -84,7 +84,7 @@ export default function AdminVisitsPage() {
                         place
                       )}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="min-h-[44px] inline-flex items-center font-semibold text-[#12332A]"
                     >
                       Directions

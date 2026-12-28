@@ -201,7 +201,7 @@ export default function AccountPage({ defaultTab = 'enquiries' }) {
               <a
                 href={buildWhatsAppLink(settings.whatsapp, 'Hi, I need help with my account.')}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="min-h-[44px] inline-flex items-center gap-1.5 text-[#12332A] font-semibold"
               >
                 <MessageCircle className="w-3.5 h-3.5" /> WhatsApp

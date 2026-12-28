@@ -197,7 +197,7 @@ export default function AdminEnquiriesPage() {
                               }`
                             )}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="min-h-[44px] inline-flex items-center rounded-full bg-[#B08D4A] text-[#12332A] px-4 py-2 text-xs font-semibold"
                           >
                             Send location on WhatsApp
@@ -222,7 +222,7 @@ export default function AdminEnquiriesPage() {
 
                       {enq.purpose === 'sell' && (
                         <Link
-                          to={`/admin/properties/new?fromEnquiry=${enq.id}`}
+                          to={`/properties/new?fromEnquiry=${enq.id}`}
                           className="hidden md:inline-flex min-h-[44px] items-center rounded-full bg-[#B08D4A] text-[#12332A] px-4 py-2 text-xs font-semibold"
                         >
                           Convert to listing

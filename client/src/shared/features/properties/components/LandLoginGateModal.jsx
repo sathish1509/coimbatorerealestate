@@ -109,7 +109,7 @@ export function LandLoginGateModal({
           <a
             href={buildWhatsAppLink(whatsapp, waMessage)}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-full bg-[#B08D4A] text-[#12332A] text-sm font-semibold px-3 py-2.5"
           >
             <MessageCircle className="w-4 h-4 shrink-0" />

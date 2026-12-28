@@ -40,7 +40,7 @@ export function UpcomingVisitsList({ visits, properties }) {
                 place
               )}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="min-h-[44px] inline-flex items-center text-sm font-semibold text-[#12332A] shrink-0"
             >
               Directions
