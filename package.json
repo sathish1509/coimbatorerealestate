@@ -20,6 +20,7 @@
     "list-orphans": "npm --prefix tools run list-orphans",
     "check-dist": "npm --prefix tools run check-dist",
     "check-split": "npm --prefix tools run check-split",
+    "check-links": "npm --prefix tools run check-links",
     "check-session-config": "npm --prefix tools run check-session-config",
     "check-admin-mfa": "npm --prefix tools run check-admin-mfa",
     "api-security-check": "npm --prefix tools run api-security-check",

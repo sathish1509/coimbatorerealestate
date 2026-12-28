@@ -52,9 +52,10 @@ const distOk = buildOk
 const splitOk = buildOk
   ? runStep('4. Check Public/Admin Split Isolation', 'node', ['tools/check-split.js'])
   : false;
-const mfaOk = runStep('5. Check Admin TOTP MFA Enrollment', 'node', ['tools/check-admin-mfa.js']);
+const linksOk = runStep('5. Check Internal & External Links', 'node', ['tools/check-links.js']);
+const mfaOk = runStep('6. Check Admin TOTP MFA Enrollment', 'node', ['tools/check-admin-mfa.js']);
 
-const ready = envOk && stillDummy.length === 0 && buildOk && distOk && splitOk && mfaOk;
+const ready = envOk && stillDummy.length === 0 && buildOk && distOk && splitOk && linksOk && mfaOk;
 
 console.log('\n==============================');
 console.log(`PREFLIGHT STATUS: ${ready ? 'READY' : 'NOT READY'}`);
@@ -65,6 +66,7 @@ if (stillDummy.length > 0) {
 if (!buildOk) console.log('  - Production build gate failed');
 if (buildOk && !distOk) console.log('  - Dist security check failed');
 if (buildOk && !splitOk) console.log('  - Public/admin split isolation check failed');
+if (!linksOk) console.log('  - Link integrity check failed');
 if (!mfaOk) console.log('  - Admin TOTP MFA is not enrolled');
 console.log('==============================');
 
