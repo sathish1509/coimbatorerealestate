@@ -1,24 +1,21 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { MessageCircle, CheckCircle2 } from 'lucide-react';
 import { useApp } from '@/shared/context/AppContext';
 import { DemoBanner } from '@/shared/components/layout/DemoBanner';
 import { BackButton, resolveBackFallback } from '@/shared/components/ui/BackButton';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
 import { ENQUIRY_PURPOSES } from '@/shared/config/constants';
-import {
-  OTP_RESEND_SECONDS,
-  PASSWORD_MIN_LENGTH,
-  TURNSTILE_TOKEN_SINGLE_USE,
-} from '@/shared/config/timing';
+import { IS_MOCK_MODE } from '@/shared/config/env';
+import { PASSWORD_MIN_LENGTH, TURNSTILE_TOKEN_SINGLE_USE } from '@/shared/config/timing';
+import { buildWhatsAppLink } from '@/shared/lib/linkBuilders';
 import {
   isValidIndianPhone,
-  mapOtpError,
   toE164IndianPhone,
   validatePassword,
 } from '@/shared/lib/validators';
 import { authService } from '@/shared/services/authService';
-import { OtpVerificationStep } from '@/shared/features/customers/components/OtpVerificationStep';
 import { PasswordInput } from '@/shared/features/customers/components/PasswordInput';
 import { TurnstileWidget } from '@/shared/features/customers/components/TurnstileWidget';
 
@@ -31,65 +28,27 @@ export default function SignupPage() {
   const nextPath = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/lands';
   const backFallback = resolveBackFallback(location.pathname);
 
-  const [step, setStep] = useState('form'); // 'form' | 'otp' | 'password'
+  const [step, setStep] = useState('form'); // 'form' | 'welcome'
   const [name, setName] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
+  const [phoneE164, setPhoneE164] = useState('');
   const [intent, setIntent] = useState(ENQUIRY_PURPOSES.BUY);
   const [agreed, setAgreed] = useState(false);
-  const [phoneE164, setPhoneE164] = useState('');
-  const [requestId, setRequestId] = useState('');
-  const [completionToken, setCompletionToken] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReset, setTurnstileReset] = useState(0);
-  const [cooldown, setCooldown] = useState(0);
-  const [sending, setSending] = useState(false);
   const [creating, setCreating] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => window.clearTimeout(t);
-  }, [cooldown]);
+  const [redirectTo, setRedirectTo] = useState(nextPath);
 
   const handleTurnstileVerify = useCallback((tok) => setTurnstileToken(tok), []);
   const handleTurnstileExpire = useCallback(() => setTurnstileToken(''), []);
 
-  const sendOtp = async (targetE164, captchaTok) => {
-    if (!captchaTok) {
-      setErrorMsg('Please confirm you are not a robot and try again.');
-      return false;
-    }
-
-    setSending(true);
-    setErrorMsg(null);
-    const { requestId: newReqId, error } = await authService.sendOtp(
-      targetE164,
-      captchaTok,
-      'signup'
-    );
-    setSending(false);
-    if (TURNSTILE_TOKEN_SINGLE_USE) {
-      setTurnstileToken('');
-      setTurnstileReset((k) => k + 1);
-    }
-
-    if (error || !newReqId) {
-      setErrorMsg(mapOtpError(error));
-      return false;
-    }
-
-    setRequestId(newReqId);
-    setCooldown(OTP_RESEND_SECONDS);
-    showToast('If this number is eligible, a verification code has been sent.');
-    return true;
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg(null);
+
     if (!name.trim()) {
       setErrorMsg('Please enter your full name.');
       return;
@@ -102,31 +61,6 @@ export default function SignupPage() {
       setErrorMsg('Please agree to the Privacy policy to continue.');
       return;
     }
-    if (!turnstileToken) {
-      setErrorMsg('Please confirm you are not a robot and try again.');
-      return;
-    }
-    if (cooldown > 0) {
-      setErrorMsg(`Please wait ${cooldown}s before requesting another OTP.`);
-      return;
-    }
-
-    const e164 = toE164IndianPhone(phoneInput);
-    setPhoneE164(e164);
-    const ok = await sendOtp(e164, turnstileToken);
-    if (ok) setStep('otp');
-  };
-
-  const handleOtpVerified = async (token) => {
-    setCompletionToken(token);
-    setErrorMsg(null);
-    setStep('password');
-  };
-
-  const handleCreateAccount = async (e) => {
-    e.preventDefault();
-    setErrorMsg(null);
-
     const pwCheck = validatePassword(password);
     if (!pwCheck.ok) {
       setErrorMsg(pwCheck.error);
@@ -136,15 +70,27 @@ export default function SignupPage() {
       setErrorMsg('Passwords do not match.');
       return;
     }
+    if (!IS_MOCK_MODE && !turnstileToken) {
+      setErrorMsg('Please confirm you are not a robot and try again.');
+      return;
+    }
 
+    const e164 = toE164IndianPhone(phoneInput);
+    setPhoneE164(e164);
     setCreating(true);
+
     const { error: signupErr } = await authService.completeSignup({
-      completionToken,
-      phoneE164,
+      phoneE164: e164,
       password,
       name: name.trim(),
       purpose: intent,
+      turnstileToken,
     });
+
+    if (TURNSTILE_TOKEN_SINGLE_USE) {
+      setTurnstileToken('');
+      setTurnstileReset((k) => k + 1);
+    }
 
     if (signupErr) {
       setCreating(false);
@@ -153,32 +99,33 @@ export default function SignupPage() {
     }
 
     const { user: signedInUser, error: loginErr } = await authService.signInWithPassword(
-      phoneE164,
+      e164,
       password
     );
     setCreating(false);
 
     if (loginErr || !signedInUser) {
-      showToast('Account created. Please sign in with your password.');
+      showToast('Account created. Please log in with your password.');
       navigate('/login', { replace: true });
       return;
     }
 
     const pending = await completePendingAction(signedInUser.id);
+    setRedirectTo(pending.returnTo || nextPath);
     showToast(pending.completed && pending.message ? pending.message : 'Account created');
-    navigate(pending.returnTo || nextPath, { replace: true });
+    setStep('welcome');
   };
 
-  const canSendOtp =
+  const canCreate =
     name.trim().length > 0 &&
     isValidIndianPhone(phoneInput) &&
     agreed &&
-    Boolean(turnstileToken) &&
-    !sending &&
-    cooldown === 0;
+    validatePassword(password).ok &&
+    password === confirmPassword &&
+    (IS_MOCK_MODE || Boolean(turnstileToken)) &&
+    !creating;
 
-  const canCreate =
-    validatePassword(password).ok && password === confirmPassword && !creating;
+  const welcomeMessage = `Welcome! Thanks for registering on ${settings.business_name}. My name is ${name.trim() || 'Customer'} (${phoneE164}). I am interested in ${intent === ENQUIRY_PURPOSES.SELL ? 'selling' : 'buying'} land in Coimbatore.`;
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#FAF8F3]">
@@ -189,20 +136,7 @@ export default function SignupPage() {
       <div className="flex-1 flex flex-wrap">
         <div className="bg-[#12332A] text-[#FAF8F3] flex-1 basis-[300px] min-w-0 px-5 py-9 md:p-16 flex flex-col justify-center gap-4">
           <div className="flex items-center gap-1 min-w-0">
-            <BackButton
-              fallback={backFallback}
-              className="text-[#FAF8F3]"
-              onBeforeBack={() => {
-                if (step === 'otp' || step === 'password') {
-                  setStep('form');
-                  setErrorMsg(null);
-                  setTurnstileToken('');
-                  setTurnstileReset((k) => k + 1);
-                  return false;
-                }
-                return true;
-              }}
-            />
+            <BackButton fallback={backFallback} className="text-[#FAF8F3]" />
             <Link
               to="/"
               aria-label={settings.business_name}
@@ -220,7 +154,7 @@ export default function SignupPage() {
             Verified land in Coimbatore.
           </h1>
           <p className="text-base text-[#C9D3CD] leading-relaxed max-w-[420px]">
-            Save lands you like and track every enquiry in one place.
+            Create your account in seconds with your phone number and a password.
           </p>
         </div>
 
@@ -231,7 +165,7 @@ export default function SignupPage() {
                 Create your account
               </h1>
               <p className="text-sm text-[#5E6A64] leading-relaxed">
-                Verify your mobile number once, then set a password for fast sign-in.
+                Enter your name, mobile number, and choose a password (min {PASSWORD_MIN_LENGTH} characters).
               </p>
 
               {errorMsg && (
@@ -257,7 +191,7 @@ export default function SignupPage() {
                 <input
                   type="tel"
                   inputMode="numeric"
-                  autoComplete="tel"
+                  autoComplete="username"
                   required
                   placeholder="9842200000"
                   value={phoneInput}
@@ -291,6 +225,25 @@ export default function SignupPage() {
                 </button>
               </div>
 
+              <PasswordInput
+                label="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
+                showStrength
+              />
+
+              <PasswordInput
+                label="Confirm password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                autoComplete="new-password"
+              />
+
+              {confirmPassword && password !== confirmPassword && (
+                <p className="text-xs text-[#9A3B2E] -mt-2">Passwords do not match.</p>
+              )}
+
               <label className="text-xs text-[#5E6A64] leading-relaxed flex items-start gap-2.5 min-h-[44px]">
                 <input
                   type="checkbox"
@@ -315,10 +268,10 @@ export default function SignupPage() {
 
               <button
                 type="submit"
-                disabled={!canSendOtp}
+                disabled={!canCreate}
                 className="min-h-[44px] w-full rounded-full bg-[#12332A] text-[#FAF8F3] font-semibold text-sm py-3.5 px-6 disabled:opacity-60 cursor-pointer"
               >
-                {sending ? 'Sending OTP...' : cooldown > 0 ? `Wait ${cooldown}s` : 'Send OTP'}
+                {creating ? 'Creating account...' : 'Create account'}
               </button>
 
               <div className="text-center text-sm text-[#5E6A64]">
@@ -333,76 +286,38 @@ export default function SignupPage() {
             </form>
           )}
 
-          {step === 'otp' && (
-            <OtpVerificationStep
-              phoneE164={phoneE164}
-              requestId={requestId}
-              onChangeNumber={() => {
-                setStep('form');
-                setErrorMsg(null);
-                setTurnstileToken('');
-                setTurnstileReset((k) => k + 1);
-              }}
-              onVerified={handleOtpVerified}
-              onResend={(tok) => sendOtp(phoneE164, tok)}
-            />
-          )}
+          {step === 'welcome' && (
+            <div className="w-full max-w-[420px] flex flex-col items-center text-center gap-5 bg-white border border-[#E7E2D6] rounded-2xl p-8">
+              <CheckCircle2 className="w-12 h-12 text-[#2E7D5B]" />
+              <div className="space-y-2">
+                <h1 className="font-serif text-3xl font-medium text-[#1B1F1D]">
+                  Welcome, {name.trim()}!
+                </h1>
+                <p className="text-sm text-[#5E6A64] leading-relaxed">
+                  Thanks for registering with <strong className="text-[#1B1F1D]">{settings.business_name}</strong>. Tap below to confirm your number on WhatsApp and receive updates, or continue straight to available lands.
+                </p>
+              </div>
 
-          {step === 'password' && (
-            <form onSubmit={handleCreateAccount} className="w-full max-w-[400px] flex flex-col gap-4">
-              <h1 className="font-serif font-medium text-[clamp(30px,5vw,36px)] leading-tight text-[#1B1F1D]">
-                Set your password
-              </h1>
-              <p className="text-sm text-[#5E6A64] leading-relaxed">
-                Choose a password of at least {PASSWORD_MIN_LENGTH} characters for{' '}
-                <strong className="text-[#1B1F1D]">{phoneE164}</strong>.
-              </p>
-
-              {/* Hidden username field so browsers associate and offer to save phone + password */}
-              <input
-                type="text"
-                name="username"
-                autoComplete="username"
-                value={phoneE164}
-                readOnly
-                tabIndex={-1}
-                aria-hidden="true"
-                className="sr-only"
-              />
-
-              {errorMsg && (
-                <div role="alert" className="bg-[#F5E1DE] text-[#9A3B2E] px-3.5 py-3 rounded-xl text-sm">
-                  {errorMsg}
-                </div>
-              )}
-
-              <PasswordInput
-                label="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="new-password"
-                showStrength
-              />
-
-              <PasswordInput
-                label="Confirm password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-              />
-
-              {confirmPassword && password !== confirmPassword && (
-                <p className="text-xs text-[#9A3B2E] -mt-2">Passwords do not match.</p>
+              {settings.whatsapp && (
+                <a
+                  href={buildWhatsAppLink(settings.whatsapp, welcomeMessage)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[48px] w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] text-[#12332A] font-semibold text-sm px-6 py-3.5 hover:brightness-95 transition"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  Confirm on WhatsApp
+                </a>
               )}
 
               <button
-                type="submit"
-                disabled={!canCreate}
-                className="min-h-[44px] w-full rounded-full bg-[#12332A] text-[#FAF8F3] font-semibold text-sm py-3.5 px-6 disabled:opacity-60 cursor-pointer"
+                type="button"
+                onClick={() => navigate(redirectTo, { replace: true })}
+                className="min-h-[48px] w-full rounded-full bg-[#12332A] text-[#FAF8F3] font-semibold text-sm px-6 py-3.5 cursor-pointer"
               >
-                {creating ? 'Creating account...' : 'Create account'}
+                Continue to available lands
               </button>
-            </form>
+            </div>
           )}
         </div>
       </div>

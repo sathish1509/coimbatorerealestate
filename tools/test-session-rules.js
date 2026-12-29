@@ -258,35 +258,31 @@ test('Password validation rules enforce minimum length and reject common passwor
   assert.match(validatorsSrc, /'password123'/);
 });
 
-test('Customer sign-in uses generic error and reset/signup do not reveal accounts', () => {
+test('Customer sign-in uses generic error and admin requires email OTP on every login', () => {
   const authSrc = fs.readFileSync(
     path.join(repoRoot, 'client/src/shared/services/authService.js'),
     'utf8'
   );
   assert.match(authSrc, /Phone number or password is incorrect\./);
-  assert.match(authSrc, /callAuthFunction\('otp-send'/);
-  assert.match(authSrc, /callAuthFunction\('otp-verify'/);
   assert.match(authSrc, /callAuthFunction\('complete-signup'/);
-  assert.match(authSrc, /callAuthFunction\('reset-password'/);
   assert.doesNotMatch(authSrc, /supabaseClient\.auth\.signInWithOtp/);
   assert.doesNotMatch(authSrc, /supabaseClient\.auth\.verifyOtp/);
 
-  const otpSendSrc = fs.readFileSync(
-    path.join(repoRoot, 'supabase/functions/otp-send/index.ts'),
+  const adminAuthSrc = fs.readFileSync(
+    path.join(repoRoot, 'client/src/apps/admin/services/adminAuthService.js'),
     'utf8'
   );
-  assert.match(otpSendSrc, /shouldSuppress/);
-  assert.match(otpSendSrc, /padTiming/);
-  assert.match(otpSendSrc, /verifyTurnstileToken/);
-  assert.match(otpSendSrc, /status:\s*'suppressed'/);
+  assert.match(adminAuthSrc, /ADMIN_EMAIL_OTP_KEY/);
+  assert.match(adminAuthSrc, /verifyAdminEmailOtp/);
+  assert.match(adminAuthSrc, /emailOtpRequired:\s*true/);
+  assert.match(adminAuthSrc, /isAdminEmailOtpVerified/);
 
-  const otpVerifySrc = fs.readFileSync(
-    path.join(repoRoot, 'supabase/functions/otp-verify/index.ts'),
+  const signupSrc = fs.readFileSync(
+    path.join(repoRoot, 'client/src/shared/features/customers/pages/SignupPage.jsx'),
     'utf8'
   );
-  assert.match(otpVerifySrc, /Increment attempts FIRST/);
-  assert.match(otpVerifySrc, /completion_token_hash/);
-  assert.match(otpVerifySrc, /row\.status === 'used' \|\| row\.status === 'verified'/);
+  assert.match(signupSrc, /Confirm on WhatsApp/);
+  assert.match(signupSrc, /buildWhatsAppLink/);
 });
 
 test('Welcome gate flag defaults true and guards non-public routes', () => {

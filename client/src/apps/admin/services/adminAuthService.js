@@ -6,7 +6,34 @@ import { adminMockStore } from '@/apps/admin/services/adminMockStore';
 
 const GENERIC_LOGIN_ERROR = 'Invalid email or password.';
 const ADMIN_LOGIN_AT_KEY = 'sl_admin_login_at_v1';
+const ADMIN_EMAIL_OTP_KEY = 'sl_admin_email_otp_v1';
 const ADMIN_AUTH_SYNC_CHANNEL = 'sl-admin-auth-sync';
+
+export function recordAdminEmailOtpVerified(ts = Date.now()) {
+  try {
+    sessionStorage.setItem(ADMIN_EMAIL_OTP_KEY, String(ts));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearAdminEmailOtpVerified() {
+  try {
+    sessionStorage.removeItem(ADMIN_EMAIL_OTP_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function isAdminEmailOtpVerified() {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_EMAIL_OTP_KEY);
+    const num = Number(raw);
+    return Number.isFinite(num) && num > 0;
+  } catch {
+    return false;
+  }
+}
 const ADMIN_SIGNOUT_PING_KEY = 'sl_admin_signout_ping_v1';
 const authListeners = new Set();
 
@@ -95,24 +122,36 @@ const mockAuthImpl = {
   async adminSignIn(email, password) {
     // DUMMY: Mock admin credentials for Demo Mode only
     if (email.trim().toLowerCase() === 'admin@example.com' && password === 'admin123') {
-      const session = {
-        user: { id: 'mock-admin-1', email: 'admin@example.com' },
-        role: USER_ROLES.ADMIN,
-      };
-      adminMockStore.setSession(session);
-      recordAdminLoginAt();
-      const mfa = adminMockStore.getMfaState();
-      if (mfa.enabled) {
-        adminMockStore.setMfaState({ ...mfa, verified: false });
-      }
-      notifyMockAuth(session);
-      return { user: session.user, error: null };
+      clearAdminEmailOtpVerified();
+      return { user: null, emailOtpRequired: true, email: email.trim().toLowerCase(), error: null };
     }
     return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
+  },
+  async verifyAdminEmailOtp(email, code) {
+    if (String(code || '').trim() !== '123456') {
+      return { user: null, error: { message: 'Invalid verification code.' } };
+    }
+    const session = {
+      user: { id: 'mock-admin-1', email: email.trim().toLowerCase() },
+      role: USER_ROLES.ADMIN,
+    };
+    adminMockStore.setSession(session);
+    recordAdminLoginAt();
+    recordAdminEmailOtpVerified();
+    const mfa = adminMockStore.getMfaState();
+    if (mfa.enabled) {
+      adminMockStore.setMfaState({ ...mfa, verified: false });
+    }
+    notifyMockAuth(session);
+    return { user: session.user, error: null };
+  },
+  async resendAdminEmailOtp() {
+    return { error: null };
   },
   async signOut() {
     adminMockStore.setSession(null);
     clearAdminLoginAt();
+    clearAdminEmailOtpVerified();
     const mfa = adminMockStore.getMfaState();
     if (mfa.enabled) {
       adminMockStore.setMfaState({ ...mfa, verified: false });
@@ -170,9 +209,10 @@ const realAuthImpl = {
     const user = data?.session?.user || null;
     if (!user) return { user: null, role: null };
 
-    if (isAdminSessionExpired()) {
+    if (isAdminSessionExpired() || !isAdminEmailOtpVerified()) {
       await supabaseClient.auth.signOut();
       clearAdminLoginAt();
+      clearAdminEmailOtpVerified();
       return { user: null, role: null, expiredReason: 'max_age' };
     }
 
@@ -235,11 +275,65 @@ const realAuthImpl = {
       await supabaseClient.auth.signOut();
       return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
     }
+
+    // Require fresh 6-digit email OTP code on every admin sign-in.
+    // Sign out of the password-only session first so no admin session exists until OTP succeeds.
+    await supabaseClient.auth.signOut();
+    clearAdminEmailOtpVerified();
+
+    const { error: otpErr } = await supabaseClient.auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
+      options: { shouldCreateUser: false },
+    });
+    if (otpErr) {
+      return {
+        user: null,
+        error: { message: 'Could not send verification code to your email. Please try again shortly.' },
+      };
+    }
+
+    return { user: null, emailOtpRequired: true, email: email.trim().toLowerCase(), error: null };
+  },
+  async verifyAdminEmailOtp(email, code) {
+    if (!supabaseClient) return { user: null, error: { message: 'Supabase not configured.' } };
+    const cleaned = String(code || '').replace(/\D/g, '').slice(0, 6);
+    if (cleaned.length !== 6) {
+      return { user: null, error: { message: 'Please enter the 6-digit code from your email.' } };
+    }
+    const { data, error } = await supabaseClient.auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token: cleaned,
+      type: 'email',
+    });
+    if (error || !data?.user) {
+      return { user: null, error: { message: 'Invalid or expired code. Please try again.' } };
+    }
+    const { data: profile, error: profileErr } = await supabaseClient
+      .from('profiles')
+      .select('role')
+      .eq('id', data.user.id)
+      .maybeSingle();
+
+    if (profileErr || profile?.role !== USER_ROLES.ADMIN) {
+      await supabaseClient.auth.signOut();
+      return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
+    }
+
     recordAdminLoginAt();
+    recordAdminEmailOtpVerified();
     return { user: data.user, error: null };
+  },
+  async resendAdminEmailOtp(email) {
+    if (!supabaseClient) return { error: { message: 'Supabase not configured.' } };
+    const { error } = await supabaseClient.auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
+      options: { shouldCreateUser: false },
+    });
+    return { error: error ? { message: 'Could not resend code. Please wait a minute and try again.' } : null };
   },
   async signOut() {
     clearAdminLoginAt();
+    clearAdminEmailOtpVerified();
     if (supabaseClient) await supabaseClient.auth.signOut();
     broadcastAdminSignOut();
   },

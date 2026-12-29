@@ -190,17 +190,13 @@ const mockAuthImpl = {
     row.completionExpiresAt = Date.now() + 10 * 60 * 1000;
     return { completionToken, expiresIn: 600, error: null };
   },
-  async completeSignup({ completionToken, phoneE164, password, name, purpose }) {
+  async completeSignup({ phoneE164, password, name, purpose }) {
     const pwCheck = validatePassword(password);
     if (!pwCheck.ok) return { user: null, error: { message: pwCheck.error } };
-    const entry = Array.from(mockOtpState.values()).find(
-      (r) => r.completionToken === completionToken && r.purpose === 'signup' && r.status === 'verified'
-    );
-    if (!entry || entry.phoneE164 !== phoneE164 || entry.completionExpiresAt <= Date.now()) {
-      return { user: null, error: { message: 'Invalid or expired verification session.' } };
-    }
-    entry.status = 'used';
     const accounts = getMockAccounts();
+    if (accounts[phoneE164]) {
+      return { user: null, error: { message: 'An account already exists for this phone number. Please log in instead.' } };
+    }
     accounts[phoneE164] = await hashMockPassword(phoneE164, password);
     setMockAccounts(accounts);
     const userId = `mock-user-${phoneE164.replace(/\D/g, '')}`;
@@ -209,6 +205,7 @@ const mockAuthImpl = {
       id: userId,
       name: name || '',
       phone: phoneE164,
+      phone_verified: false,
       purpose: purpose === 'sell' ? 'sell' : 'buy',
       created_at: profiles[userId]?.created_at || new Date().toISOString(),
     };
@@ -381,13 +378,16 @@ const realAuthImpl = {
       error: null,
     };
   },
-  async completeSignup({ completionToken, phoneE164, password, name, purpose }) {
+  async completeSignup({ phoneE164, password, name, purpose, turnstileToken }) {
+    if (!turnstileToken) {
+      return { user: null, error: { message: 'Please confirm you are not a robot and try again.' } };
+    }
     const { data, error } = await callAuthFunction('complete-signup', {
-      completion_token: completionToken,
       phone: phoneE164,
       password,
       name,
       purpose,
+      turnstile_token: turnstileToken,
     });
     if (error || !data?.ok) {
       return { user: null, error: error || { message: 'Unable to complete signup.' } };
