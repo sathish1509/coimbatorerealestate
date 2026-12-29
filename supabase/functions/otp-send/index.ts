@@ -149,7 +149,11 @@ Deno.serve(async (req) => {
   }
 
   const provider = getOtpProvider();
-  const idempotencyKey = crypto.randomUUID();
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const suppliedKey = String(
+    parsed.body.idempotency_key || req.headers.get('idempotency-key') || ''
+  ).trim();
+  const idempotencyKey = UUID_RE.test(suppliedKey) ? suppliedKey : crypto.randomUUID();
   const sent = await provider.send({
     digits10: phone.digits10,
     purpose,
@@ -158,8 +162,21 @@ Deno.serve(async (req) => {
 
   if (!sent.ok) {
     await padTiming(startMs);
-    const status = sent.code === 'rate_limit' ? 429 : 502;
-    return jsonResponse({ error: 'Unable to send a code right now. Please try again later.' }, status, cors);
+    if (
+      sent.code === 'rate_limit' ||
+      sent.code === 'phone_hourly_limit' ||
+      sent.code === 'phone_daily_limit' ||
+      sent.code === 'trial_used_up'
+    ) {
+      return jsonResponse({ error: sent.message }, 429, cors);
+    }
+    if (sent.code === 'trial_restricted') {
+      return jsonResponse({ error: sent.message }, 403, cors);
+    }
+    if (sent.code === 'sending_unavailable') {
+      return jsonResponse({ error: sent.message }, 503, cors);
+    }
+    return jsonResponse({ error: 'Unable to send a code right now. Please try again later.' }, 502, cors);
   }
 
   const realExpiresAt = new Date(now + sent.expiresIn * 1000).toISOString();

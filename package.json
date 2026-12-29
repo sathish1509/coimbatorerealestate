@@ -30,6 +30,7 @@
     "test:csv": "npm --prefix tools run test:csv",
     "test:timing": "npm --prefix tools run test:timing",
     "test:session": "npm --prefix tools run test:session",
+    "test:diotp": "npm --prefix tools run test:diotp",
     "rename-storage": "npm --prefix tools run rename-storage",
     "preflight": "npm --prefix tools run preflight"
   }

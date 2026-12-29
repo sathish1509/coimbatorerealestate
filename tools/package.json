@@ -22,6 +22,7 @@
     "test:csv": "node test-csv-export.js",
     "test:timing": "node test-timing-literals.js",
     "test:session": "node --test test-session-rules.js",
+    "test:diotp": "node --test test-diotp-provider.js",
     "rename-storage": "node rename-predictable-storage.js",
     "preflight": "node preflight.js"
   },
