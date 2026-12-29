@@ -46,6 +46,7 @@ create unique index if not exists enquiries_unique_location_request
   where enquiry_type = 'location_request' and user_id is not null and property_id is not null;
 
 -- 7. Update customer_enquiries view to expose enquiry_type (never internal_notes)
+drop view if exists public.customer_enquiries;
 create or replace view public.customer_enquiries
 with (security_invoker = true) as
 select
