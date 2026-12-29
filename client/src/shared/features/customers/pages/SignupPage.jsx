@@ -187,17 +187,23 @@ export default function SignupPage() {
               </label>
 
               <label className="text-xs text-[#5E6A64] block">
-                Phone number (10-digit Indian mobile)
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="username"
-                  required
-                  placeholder="9842200000"
-                  value={phoneInput}
-                  onChange={(e) => setPhoneInput(e.target.value)}
-                  className="mt-1 block w-full px-3.5 py-3.5 rounded-xl border border-[#D8D2C3] bg-white text-base"
-                />
+                Phone number
+                <div className="mt-1 flex rounded-xl border border-[#D8D2C3] bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#12332A]/20 focus-within:border-[#12332A]">
+                  <span className="inline-flex items-center px-3.5 py-3.5 bg-[#F2EEE3] border-r border-[#D8D2C3] text-base font-medium text-[#1B1F1D] select-none shrink-0">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="username"
+                    maxLength={10}
+                    required
+                    placeholder="9842200000"
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    className="block w-full px-3.5 py-3.5 bg-white text-base text-[#1B1F1D] focus:outline-none"
+                  />
+                </div>
               </label>
 
               <div className="flex gap-2 bg-[#F2EEE3] p-1 rounded-full">

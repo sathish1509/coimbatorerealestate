@@ -146,17 +146,23 @@ export default function LoginPage() {
             )}
 
             <label className="text-xs text-[#5E6A64] block">
-              Phone number (10-digit Indian mobile)
-              <input
-                type="tel"
-                inputMode="numeric"
-                autoComplete="username"
-                required
-                value={phoneInput}
-                onChange={(e) => setPhoneInput(e.target.value)}
-                placeholder="9842200000"
-                className="mt-1 block w-full px-3.5 py-3.5 rounded-xl border border-[#D8D2C3] bg-white text-base"
-              />
+              Phone number
+              <div className="mt-1 flex rounded-xl border border-[#D8D2C3] bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#12332A]/20 focus-within:border-[#12332A]">
+                <span className="inline-flex items-center px-3.5 py-3.5 bg-[#F2EEE3] border-r border-[#D8D2C3] text-base font-medium text-[#1B1F1D] select-none shrink-0">
+                  +91
+                </span>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="username"
+                  maxLength={10}
+                  required
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="9842200000"
+                  className="block w-full px-3.5 py-3.5 bg-white text-base text-[#1B1F1D] focus:outline-none"
+                />
+              </div>
             </label>
 
             <PasswordInput
