@@ -10,9 +10,10 @@ import { adminPropertyService as propertyService } from '@/apps/admin/services/a
 
 export default function AdminSettingsPage() {
   const { settings, updateBusinessSettings, showToast, beginUpload, endUpload } = useApp();
-  const { mfaStatus, refreshMfa } = useAdminAuth();
+  const { user, mfaStatus, refreshMfa } = useAdminAuth();
   const [form, setForm] = useState(settings);
   const [saving, setSaving] = useState(false);
+  const [sendingTestCode, setSendingTestCode] = useState(false);
 
   const [enrollData, setEnrollData] = useState(null);
   const [mfaCode, setMfaCode] = useState('');
@@ -258,9 +259,43 @@ export default function AdminSettingsPage() {
         <div className="bg-white border border-[#E7E2D6] rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
+              <h2 className="font-serif text-2xl font-semibold">Email verification (6-digit code)</h2>
+              <p className="text-xs text-[#5E6A64] mt-1">
+                Every time you sign in to the admin workspace, a 6-digit verification code is sent to{' '}
+                <strong className="text-[#1B1F1D]">{user?.email || 'your admin email'}</strong> after your password is checked.
+              </p>
+            </div>
+            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#E5F2EB] text-[#12332A]">
+              Active
+            </span>
+          </div>
+          {user?.email && (
+            <button
+              type="button"
+              disabled={sendingTestCode}
+              onClick={async () => {
+                setSendingTestCode(true);
+                const { error } = await adminAuthService.resendAdminEmailOtp(user.email);
+                setSendingTestCode(false);
+                showToast(
+                  error
+                    ? error.message || 'Could not send test code.'
+                    : `Test verification code sent to ${user.email}`
+                );
+              }}
+              className="min-h-[44px] rounded-full border border-[#12332A] text-[#12332A] px-5 py-2 text-sm font-semibold cursor-pointer disabled:opacity-60 hover:bg-[#12332A]/5"
+            >
+              {sendingTestCode ? 'Sending...' : 'Send test email code'}
+            </button>
+          )}
+        </div>
+
+        <div className="bg-white border border-[#E7E2D6] rounded-2xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
               <h2 className="font-serif text-2xl font-semibold">Two-factor authentication (TOTP)</h2>
               <p className="text-xs text-[#5E6A64] mt-1">
-                Require a 6-digit authenticator app code when signing in to the admin workspace.
+                Optional extra layer: require a 6-digit authenticator app code when signing in to the admin workspace.
               </p>
             </div>
             <span
