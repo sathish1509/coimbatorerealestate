@@ -18,7 +18,7 @@ export interface OtpSendResult {
 
 export interface OtpErrorResult {
   ok: false;
-  code: 'invalid_code' | 'expired' | 'rate_limit' | 'provider_error';
+  code: 'invalid_code' | 'already_verified' | 'expired' | 'rate_limit' | 'provider_error';
   message: string;
 }
 
@@ -108,20 +108,29 @@ export function createDiOtpProvider(): OtpProvider {
           body: JSON.stringify({ request_id: requestId, code }),
         });
 
-        if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.verified === true) {
           return { ok: true };
         }
+        if (res.ok) {
+          return { ok: false, code: 'provider_error', message: 'Unable to verify code right now.' };
+        }
 
-        const data = await res.json().catch(() => ({}));
         const errCode = String(data?.error?.code || '').toLowerCase();
 
-        if (res.status === 410 || errCode.includes('expired')) {
+        if (res.status === 409 || errCode === 'already_verified') {
+          return { ok: false, code: 'already_verified', message: 'This code was already verified once.' };
+        }
+        if (res.status === 410 || errCode === 'expired' || errCode.includes('expired')) {
           return { ok: false, code: 'expired', message: 'This verification code has expired.' };
         }
-        if (res.status === 429 || errCode.includes('rate')) {
+        if (res.status === 429 || errCode === 'too_many_attempts' || errCode.includes('rate')) {
           return { ok: false, code: 'rate_limit', message: 'Too many attempts. Please request a new code.' };
         }
-        return { ok: false, code: 'invalid_code', message: 'Invalid verification code.' };
+        if (res.status === 404 || errCode === 'not_found' || res.status === 400 || errCode === 'invalid_code') {
+          return { ok: false, code: 'invalid_code', message: 'Invalid verification code.' };
+        }
+        return { ok: false, code: 'provider_error', message: 'Unable to verify code right now.' };
       } catch {
         return { ok: false, code: 'provider_error', message: 'Unable to verify code right now.' };
       }

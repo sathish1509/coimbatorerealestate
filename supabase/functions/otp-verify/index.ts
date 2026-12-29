@@ -106,6 +106,11 @@ Deno.serve(async (req) => {
   const verified = await provider.verify({ requestId: row.request_id, code });
 
   if (!verified.ok) {
+    if (verified.code === 'already_verified') {
+      await admin.from('otp_requests').update({ status: 'used' }).eq('id', row.id);
+      await padTiming(startMs);
+      return jsonResponse({ error: 'This verification code has already been used.' }, 409, cors);
+    }
     if (verified.code === 'expired') {
       await admin.from('otp_requests').update({ status: 'expired' }).eq('id', row.id);
       await padTiming(startMs);
