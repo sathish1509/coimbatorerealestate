@@ -327,7 +327,9 @@ const realAuthImpl = {
         callback({ user: null, role: null, event });
         return;
       }
-      if (isCustomerSessionExpired()) {
+      if (event === 'SIGNED_IN') {
+        recordCustomerLoginAt();
+      } else if (isCustomerSessionExpired()) {
         await supabaseClient.auth.signOut();
         clearCustomerLoginAt();
         callback({ user: null, role: null, event: 'SESSION_MAX_AGE' });
@@ -407,12 +409,14 @@ const realAuthImpl = {
   },
   async signInWithPassword(phoneE164, password, captchaToken) {
     if (!supabaseClient) return { user: null, error: { message: 'Supabase not configured.' } };
+    recordCustomerLoginAt();
     const { data, error } = await supabaseClient.auth.signInWithPassword({
       phone: phoneE164,
       password,
       options: captchaToken ? { captchaToken } : undefined,
     });
     if (error || !data?.user) {
+      clearCustomerLoginAt();
       return { user: null, error: { message: GENERIC_SIGNIN_ERROR } };
     }
     recordCustomerLoginAt();
