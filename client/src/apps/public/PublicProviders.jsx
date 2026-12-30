@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_BUSINESS } from '@/shared/config/business';
-import { ENQUIRY_PURPOSES, ENQUIRY_TYPES } from '@/shared/config/constants';
+import { ENQUIRY_PURPOSES, ENQUIRY_TYPES, REQUIRE_LOGIN_FOR_SITE } from '@/shared/config/constants';
 import { AppContext } from '@/shared/context/AppContext';
 import { useAuth } from '@/shared/hooks/useAuth';
 import { clearPendingAction, getPendingAction, setPendingAction } from '@/shared/lib/pendingAction';
@@ -157,8 +157,14 @@ export function PublicProviders({ children }) {
   }, [refreshSettings]);
 
   useEffect(() => {
+    if (REQUIRE_LOGIN_FOR_SITE && !user) {
+      setProperties([]);
+      setPropertiesError(null);
+      setPropertiesLoading(false);
+      return;
+    }
     refreshProperties();
-  }, [refreshProperties]);
+  }, [user, refreshProperties]);
 
   useEffect(() => {
     if (!user) {
