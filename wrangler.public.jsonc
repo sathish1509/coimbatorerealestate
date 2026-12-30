@@ -1,0 +1,8 @@
+{
+  "name": "coimbatorerealestate",
+  "compatibility_date": "2026-12-30",
+  "assets": {
+    "directory": "./dist-public",
+    "not_found_handling": "single-page-application"
+  }
+}
