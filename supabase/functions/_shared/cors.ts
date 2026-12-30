@@ -5,7 +5,7 @@ export function getCorsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('origin') || '';
   const allowedRaw = Deno.env.get('ALLOWED_ORIGINS') || '';
   const allowed = allowedRaw
-    .split(',')
+    .split(/[,\s]+/)
     .map((s) => s.trim())
     .filter(Boolean);
 
