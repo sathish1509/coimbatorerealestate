@@ -119,13 +119,13 @@ const mockAuthImpl = {
     authListeners.add(callback);
     return () => authListeners.delete(callback);
   },
-  async adminSignIn(email, password) {
-    // DUMMY: Mock admin credentials for Demo Mode only
-    if (email.trim().toLowerCase() === 'admin@example.com' && password === 'admin123') {
+  async requestAdminEmailOtp(email) {
+    // DUMMY: Mock admin email for Demo Mode only
+    if (email.trim().toLowerCase() === 'admin@example.com') {
       clearAdminEmailOtpVerified();
       return { user: null, emailOtpRequired: true, email: email.trim().toLowerCase(), error: null };
     }
-    return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
+    return { user: null, error: { message: 'Could not send verification code. Please check your admin email.' } };
   },
   async verifyAdminEmailOtp(email, code) {
     if (String(code || '').trim() !== '123456') {
@@ -255,44 +255,34 @@ const realAuthImpl = {
     });
     return () => subscription.unsubscribe();
   },
-  async adminSignIn(email, password, captchaToken) {
+  async requestAdminEmailOtp(email, captchaToken) {
     if (!supabaseClient) return { user: null, error: { message: 'Supabase not configured.' } };
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
-      email,
-      password,
-      options: captchaToken ? { captchaToken } : undefined,
-    });
-    if (error || !data.user) {
-      return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
+    const normalized = String(email || '').trim().toLowerCase();
+    if (!normalized) {
+      return { user: null, error: { message: 'Please enter your admin email address.' } };
     }
-    const { data: profile, error: profileErr } = await supabaseClient
-      .from('profiles')
-      .select('role')
-      .eq('id', data.user.id)
-      .maybeSingle();
-
-    if (profileErr || profile?.role !== USER_ROLES.ADMIN) {
-      await supabaseClient.auth.signOut();
-      return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
-    }
-
-    // Require fresh 6-digit email OTP code on every admin sign-in.
-    // Sign out of the password-only session first so no admin session exists until OTP succeeds.
-    await supabaseClient.auth.signOut();
     clearAdminEmailOtpVerified();
 
     const { error: otpErr } = await supabaseClient.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: false },
+      email: normalized,
+      options: {
+        shouldCreateUser: false,
+        ...(captchaToken ? { captchaToken } : {}),
+      },
     });
     if (otpErr) {
       return {
         user: null,
-        error: { message: 'Could not send verification code to your email. Please try again shortly.' },
+        error: {
+          message:
+            otpErr.status === 429
+              ? 'Please wait a minute before requesting another code.'
+              : 'Could not send verification code. Please check your admin email and try again.',
+        },
       };
     }
 
-    return { user: null, emailOtpRequired: true, email: email.trim().toLowerCase(), error: null };
+    return { user: null, emailOtpRequired: true, email: normalized, error: null };
   },
   async verifyAdminEmailOtp(email, code) {
     if (!supabaseClient) return { user: null, error: { message: 'Supabase not configured.' } };

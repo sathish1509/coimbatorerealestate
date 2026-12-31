@@ -23,9 +23,8 @@ export default function AdminLoginPage() {
   const rawNext = searchParams.get('next') || '/dashboard';
   const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard';
 
-  const [step, setStep] = useState('credentials'); // 'credentials' | 'email-otp'
+  const [step, setStep] = useState('email'); // 'email' | 'email-otp'
   const [email, setEmail] = useState(IS_MOCK_MODE ? 'admin@example.com' : '');
-  const [password, setPassword] = useState(IS_MOCK_MODE ? 'admin123' : '');
   const [otpCode, setOtpCode] = useState('');
   const [countdown, setCountdown] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState('');
@@ -44,7 +43,7 @@ export default function AdminLoginPage() {
   }, [countdown]);
 
   useEffect(() => {
-    if (!loading && user && isAdmin && step === 'credentials') {
+    if (!loading && user && isAdmin && step === 'email') {
       if (mfaRequired) {
         navigate(`/mfa-verify?next=${encodeURIComponent(safeNext)}`, { replace: true });
       } else {
@@ -53,7 +52,7 @@ export default function AdminLoginPage() {
     }
   }, [user, isAdmin, mfaRequired, loading, navigate, safeNext, step]);
 
-  const handleCredentialsSubmit = async (e) => {
+  const handleEmailSubmit = async (e) => {
     e.preventDefault();
     if (!IS_MOCK_MODE && !turnstileToken) {
       setErrorMsg('Please complete the security verification.');
@@ -61,34 +60,21 @@ export default function AdminLoginPage() {
     }
     setSubmitting(true);
     setErrorMsg(null);
-    const res = await authService.adminSignIn(email.trim(), password, turnstileToken);
+    const res = await authService.requestAdminEmailOtp(email.trim(), turnstileToken);
     setSubmitting(false);
 
     if (res.error) {
       setTurnstileToken('');
       setTurnstileReset((k) => k + 1);
-      setErrorMsg(res.error.message || 'Invalid email or password.');
+      setErrorMsg(res.error.message || 'Could not send verification code.');
       return;
     }
 
-    if (res.emailOtpRequired) {
-      setEmail(res.email || email.trim());
-      setPassword('');
-      setOtpCode('');
-      setCountdown(OTP_RESEND_SECONDS);
-      setStep('email-otp');
-      showToast('Verification code sent to your admin email');
-      return;
-    }
-
-    const mfa = await refreshMfa();
-    const needsMfa = mfa.nextLevel === 'aal2' && mfa.currentLevel !== 'aal2';
-    if (needsMfa) {
-      navigate(`/mfa-verify?next=${encodeURIComponent(safeNext)}`, { replace: true });
-      return;
-    }
-    showToast('Signed in to Admin Workspace');
-    navigate(safeNext, { replace: true });
+    setEmail(res.email || email.trim());
+    setOtpCode('');
+    setCountdown(OTP_RESEND_SECONDS);
+    setStep('email-otp');
+    showToast('Verification code sent to your admin email');
   };
 
   const handleOtpSubmit = async (e) => {
@@ -141,9 +127,9 @@ export default function AdminLoginPage() {
       </Helmet>
       <DemoBanner />
       <div className="flex-1 flex items-center justify-center px-4 py-10">
-        {step === 'credentials' ? (
+        {step === 'email' ? (
           <form
-            onSubmit={handleCredentialsSubmit}
+            onSubmit={handleEmailSubmit}
             className="bg-[#FAF8F3] rounded-[20px] p-7 sm:p-10 w-full max-w-[400px] flex flex-col gap-4"
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -159,7 +145,9 @@ export default function AdminLoginPage() {
                 />
               </div>
             </div>
-            <div className="text-sm text-[#5E6A64] -mt-2">Admin sign in</div>
+            <div className="text-sm text-[#5E6A64] -mt-2">
+              Admin sign in — we will send a 6-digit code to your authorized email.
+            </div>
 
             {errorMsg && (
               <div role="alert" className="bg-[#F5E1DE] text-[#9A3B2E] px-3.5 py-2.5 rounded-xl text-sm">
@@ -168,25 +156,14 @@ export default function AdminLoginPage() {
             )}
 
             <label className="text-xs text-[#5E6A64] block">
-              Email
+              Admin email
               <input
                 type="email"
                 autoComplete="email"
                 required
+                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 block w-full px-3.5 py-3.5 rounded-xl border border-[#D8D2C3] bg-white text-base"
-              />
-            </label>
-
-            <label className="text-xs text-[#5E6A64] block">
-              Password
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
                 className="mt-1 block w-full px-3.5 py-3.5 rounded-xl border border-[#D8D2C3] bg-white text-base"
               />
             </label>
@@ -199,10 +176,10 @@ export default function AdminLoginPage() {
 
             <button
               type="submit"
-              disabled={submitting || (!IS_MOCK_MODE && !turnstileToken)}
+              disabled={submitting || !email.trim() || (!IS_MOCK_MODE && !turnstileToken)}
               className="min-h-[44px] w-full rounded-full bg-[#12332A] text-[#FAF8F3] font-semibold text-sm py-3.5 px-6 disabled:opacity-60 cursor-pointer"
             >
-              {submitting ? 'Sending email code...' : 'Continue'}
+              {submitting ? 'Sending code...' : 'Send code'}
             </button>
 
             {PUBLIC_SITE_URL && (
@@ -281,7 +258,7 @@ export default function AdminLoginPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setStep('credentials');
+                  setStep('email');
                   setErrorMsg(null);
                   setOtpCode('');
                   setTurnstileToken('');
@@ -289,7 +266,7 @@ export default function AdminLoginPage() {
                 }}
                 className="min-h-[40px] text-[#5E6A64] hover:text-[#12332A] font-medium cursor-pointer"
               >
-                Change account
+                Change email
               </button>
             </div>
           </form>
