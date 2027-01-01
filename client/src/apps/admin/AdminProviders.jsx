@@ -126,9 +126,16 @@ export function AdminProviders({ children }) {
       return;
     }
 
+    if (location.pathname === '/login') {
+      wasAuthenticatedRef.current = false;
+      intentionalSignOutRef.current = false;
+      setSessionEndedOpen(false);
+      return;
+    }
+
     if (wasAuthenticatedRef.current && !user) {
       wasAuthenticatedRef.current = false;
-      if (!intentionalSignOutRef.current && location.pathname !== '/login') {
+      if (!intentionalSignOutRef.current) {
         setSessionEndedOpen(true);
       }
       intentionalSignOutRef.current = false;
