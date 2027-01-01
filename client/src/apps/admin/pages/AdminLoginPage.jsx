@@ -6,7 +6,8 @@ import { DemoBanner } from '@/shared/components/layout/DemoBanner';
 import { BackButton, resolveBackFallback } from '@/shared/components/ui/BackButton';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
 import { IS_MOCK_MODE, PUBLIC_SITE_URL } from '@/shared/config/env';
-import { OTP_RESEND_SECONDS } from '@/shared/config/timing';
+import { TURNSTILE_TOKEN_SINGLE_USE } from '@/shared/config/timing';
+import { PasswordInput } from '@/shared/features/customers/components/PasswordInput';
 import { TurnstileWidget } from '@/shared/features/customers/components/TurnstileWidget';
 import { ADMIN_BACK_FALLBACKS } from '@/apps/admin/config/adminConstants';
 import { useAdminAuth as useAuth } from '@/apps/admin/hooks/useAdminAuth';
@@ -23,36 +24,27 @@ export default function AdminLoginPage() {
   const rawNext = searchParams.get('next') || '/dashboard';
   const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard';
 
-  const [step, setStep] = useState('email'); // 'email' | 'email-otp'
   const [email, setEmail] = useState(IS_MOCK_MODE ? 'admin@example.com' : '');
-  const [otpCode, setOtpCode] = useState('');
-  const [countdown, setCountdown] = useState(0);
+  const [password, setPassword] = useState(IS_MOCK_MODE ? 'admin123' : '');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [resending, setResending] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
 
   const handleTurnstileVerify = useCallback((tok) => setTurnstileToken(tok), []);
   const handleTurnstileExpire = useCallback(() => setTurnstileToken(''), []);
 
   useEffect(() => {
-    if (countdown <= 0) return;
-    const t = window.setTimeout(() => setCountdown((c) => c - 1), 1000);
-    return () => window.clearTimeout(t);
-  }, [countdown]);
-
-  useEffect(() => {
-    if (!loading && user && isAdmin && step === 'email') {
+    if (!loading && user && isAdmin) {
       if (mfaRequired) {
         navigate(`/mfa-verify?next=${encodeURIComponent(safeNext)}`, { replace: true });
       } else {
         navigate(safeNext, { replace: true });
       }
     }
-  }, [user, isAdmin, mfaRequired, loading, navigate, safeNext, step]);
+  }, [user, isAdmin, mfaRequired, loading, navigate, safeNext]);
 
-  const handleEmailSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!IS_MOCK_MODE && !turnstileToken) {
       setErrorMsg('Please complete the security verification.');
@@ -60,37 +52,15 @@ export default function AdminLoginPage() {
     }
     setSubmitting(true);
     setErrorMsg(null);
-    const res = await authService.requestAdminEmailOtp(email.trim(), turnstileToken);
-    setSubmitting(false);
+    const { error } = await authService.adminSignIn(email.trim(), password, turnstileToken);
 
-    if (res.error) {
-      setTurnstileToken('');
-      setTurnstileReset((k) => k + 1);
-      setErrorMsg(res.error.message || 'Could not send verification code.');
-      return;
-    }
-
-    setEmail(res.email || email.trim());
-    setOtpCode('');
-    setCountdown(OTP_RESEND_SECONDS);
-    setStep('email-otp');
-    showToast('Verification code sent to your admin email');
-  };
-
-  const handleOtpSubmit = async (e) => {
-    e.preventDefault();
-    const cleaned = otpCode.replace(/\D/g, '').slice(0, 6);
-    if (cleaned.length !== 6) {
-      setErrorMsg('Please enter the 6-digit code sent to your email.');
-      return;
-    }
-    setSubmitting(true);
-    setErrorMsg(null);
-    const { user: verifiedUser, error } = await authService.verifyAdminEmailOtp(email, cleaned);
-
-    if (error || !verifiedUser) {
+    if (error) {
       setSubmitting(false);
-      setErrorMsg(error?.message || 'Invalid or expired code.');
+      if (TURNSTILE_TOKEN_SINGLE_USE) {
+        setTurnstileToken('');
+        setTurnstileReset((k) => k + 1);
+      }
+      setErrorMsg(error.message || 'Invalid email or password.');
       return;
     }
 
@@ -106,20 +76,6 @@ export default function AdminLoginPage() {
     navigate(safeNext, { replace: true });
   };
 
-  const handleResend = async () => {
-    if (countdown > 0 || resending) return;
-    setResending(true);
-    setErrorMsg(null);
-    const { error } = await authService.resendAdminEmailOtp(email);
-    setResending(false);
-    if (error) {
-      setErrorMsg(error.message);
-      return;
-    }
-    setCountdown(OTP_RESEND_SECONDS);
-    showToast('New code sent to your email');
-  };
-
   return (
     <div className="min-h-dvh flex flex-col bg-[#12332A]">
       <Helmet>
@@ -127,74 +83,14 @@ export default function AdminLoginPage() {
       </Helmet>
       <DemoBanner />
       <div className="flex-1 flex items-center justify-center px-4 py-10">
-        {step === 'email' ? (
-          <form
-            onSubmit={handleEmailSubmit}
-            className="bg-[#FAF8F3] rounded-[20px] p-7 sm:p-10 w-full max-w-[400px] flex flex-col gap-4"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              {backFallback !== null && (
-                <BackButton fallback={backFallback} className="text-[#12332A]" />
-              )}
-              <div className="inline-flex items-center min-w-0 text-[#12332A]">
-                <BrandLogo
-                  logoUrl={settings.logo_url}
-                  businessName={settings.business_name}
-                  className="h-9 w-auto object-contain shrink-0"
-                  textClassName="font-serif font-semibold leading-none truncate text-[18px] sm:text-[22px] text-[#12332A]"
-                />
-              </div>
-            </div>
-            <div className="text-sm text-[#5E6A64] -mt-2">
-              Admin sign in — we will email a 1-click sign-in link to your authorized admin email.
-            </div>
-
-            {errorMsg && (
-              <div role="alert" className="bg-[#F5E1DE] text-[#9A3B2E] px-3.5 py-2.5 rounded-xl text-sm">
-                {errorMsg}
-              </div>
+        <form
+          onSubmit={handleSubmit}
+          className="bg-[#FAF8F3] rounded-[20px] p-7 sm:p-10 w-full max-w-[400px] flex flex-col gap-4"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {backFallback !== null && (
+              <BackButton fallback={backFallback} className="text-[#12332A]" />
             )}
-
-            <label className="text-xs text-[#5E6A64] block">
-              Admin email
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 block w-full px-3.5 py-3.5 rounded-xl border border-[#D8D2C3] bg-white text-base"
-              />
-            </label>
-
-            <TurnstileWidget
-              onVerify={handleTurnstileVerify}
-              onExpire={handleTurnstileExpire}
-              resetKey={turnstileReset}
-            />
-
-            <button
-              type="submit"
-              disabled={submitting || !email.trim() || (!IS_MOCK_MODE && !turnstileToken)}
-              className="min-h-[44px] w-full rounded-full bg-[#12332A] text-[#FAF8F3] font-semibold text-sm py-3.5 px-6 disabled:opacity-60 cursor-pointer"
-            >
-              {submitting ? 'Sending link...' : 'Send sign-in link'}
-            </button>
-
-            {PUBLIC_SITE_URL && (
-              <div className="text-center text-xs text-[#5E6A64]">
-                <a href={PUBLIC_SITE_URL} className="text-[#12332A] font-medium hover:underline">
-                  ← Back to public website
-                </a>
-              </div>
-            )}
-          </form>
-        ) : (
-          <form
-            onSubmit={handleOtpSubmit}
-            className="bg-[#FAF8F3] rounded-[20px] p-7 sm:p-10 w-full max-w-[400px] flex flex-col gap-4"
-          >
             <div className="inline-flex items-center min-w-0 text-[#12332A]">
               <BrandLogo
                 logoUrl={settings.logo_url}
@@ -203,74 +99,57 @@ export default function AdminLoginPage() {
                 textClassName="font-serif font-semibold leading-none truncate text-[18px] sm:text-[22px] text-[#12332A]"
               />
             </div>
-            <div className="space-y-1">
-              <h1 className="font-serif text-2xl font-medium text-[#1B1F1D]">Check your email</h1>
-              <p className="text-xs text-[#5E6A64] leading-relaxed">
-                We sent a sign-in link to <strong className="text-[#1B1F1D]">{email}</strong>. Click <strong>Sign in</strong> in your email to open the Admin Dashboard — or enter a 6-digit code below if your email shows one.
-                {IS_MOCK_MODE && (
-                  <span className="block mt-1 text-[#7A5C1E] bg-[#F3E9D2] px-2 py-1 rounded">
-                    Demo mode: enter <strong>123456</strong>
-                  </span>
-                )}
-              </p>
+          </div>
+          <div className="text-sm text-[#5E6A64] -mt-2">Admin sign in</div>
+
+          {errorMsg && (
+            <div role="alert" className="bg-[#F5E1DE] text-[#9A3B2E] px-3.5 py-2.5 rounded-xl text-sm">
+              {errorMsg}
             </div>
+          )}
 
-            {errorMsg && (
-              <div role="alert" className="bg-[#F5E1DE] text-[#9A3B2E] px-3.5 py-2.5 rounded-xl text-sm">
-                {errorMsg}
-              </div>
-            )}
+          <label className="text-xs text-[#5E6A64] block">
+            Admin email
+            <input
+              type="email"
+              autoComplete="email"
+              required
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="mt-1 block w-full px-3.5 py-3.5 rounded-xl border border-[#D8D2C3] bg-white text-base"
+            />
+          </label>
 
-            <label className="text-xs text-[#5E6A64] block">
-              6-digit code
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                required
-                placeholder="••••••"
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="mt-1 block w-full px-4 py-3.5 rounded-xl border border-[#D8D2C3] bg-white text-2xl font-semibold tracking-[0.4em] text-center"
-              />
-            </label>
+          <PasswordInput
+            label="Password / Passkey"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+          />
 
-            <button
-              type="submit"
-              disabled={submitting || otpCode.length !== 6}
-              className="min-h-[44px] w-full rounded-full bg-[#12332A] text-[#FAF8F3] font-semibold text-sm py-3.5 px-6 disabled:opacity-60 cursor-pointer"
-            >
-              {submitting ? 'Verifying...' : 'Verify & sign in'}
-            </button>
+          <TurnstileWidget
+            onVerify={handleTurnstileVerify}
+            onExpire={handleTurnstileExpire}
+            resetKey={turnstileReset}
+          />
 
-            <div className="flex items-center justify-between text-xs pt-1">
-              <button
-                type="button"
-                onClick={handleResend}
-                disabled={countdown > 0 || resending}
-                className={`min-h-[40px] font-semibold ${
-                  countdown > 0 || resending ? 'text-[#5E6A64]' : 'text-[#12332A] cursor-pointer'
-                }`}
-              >
-                {countdown > 0 ? `Resend in ${countdown}s` : resending ? 'Sending...' : 'Resend code'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('email');
-                  setErrorMsg(null);
-                  setOtpCode('');
-                  setTurnstileToken('');
-                  setTurnstileReset((k) => k + 1);
-                }}
-                className="min-h-[40px] text-[#5E6A64] hover:text-[#12332A] font-medium cursor-pointer"
-              >
-                Change email
-              </button>
+          <button
+            type="submit"
+            disabled={submitting || !email.trim() || !password || (!IS_MOCK_MODE && !turnstileToken)}
+            className="min-h-[44px] w-full rounded-full bg-[#12332A] text-[#FAF8F3] font-semibold text-sm py-3.5 px-6 disabled:opacity-60 cursor-pointer"
+          >
+            {submitting ? 'Signing in...' : 'Sign in'}
+          </button>
+
+          {PUBLIC_SITE_URL && (
+            <div className="text-center text-xs text-[#5E6A64]">
+              <a href={PUBLIC_SITE_URL} className="text-[#12332A] font-medium hover:underline">
+                ← Back to public website
+              </a>
             </div>
-          </form>
-        )}
+          )}
+        </form>
       </div>
     </div>
   );

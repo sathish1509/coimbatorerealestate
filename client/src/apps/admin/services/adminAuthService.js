@@ -119,6 +119,25 @@ const mockAuthImpl = {
     authListeners.add(callback);
     return () => authListeners.delete(callback);
   },
+  async adminSignIn(email, password) {
+    // DUMMY: Mock admin credentials for Demo Mode only
+    if (email.trim().toLowerCase() === 'admin@example.com' && password === 'admin123') {
+      const session = {
+        user: { id: 'mock-admin-1', email: email.trim().toLowerCase() },
+        role: USER_ROLES.ADMIN,
+      };
+      adminMockStore.setSession(session);
+      recordAdminLoginAt();
+      recordAdminEmailOtpVerified();
+      const mfa = adminMockStore.getMfaState();
+      if (mfa.enabled) {
+        adminMockStore.setMfaState({ ...mfa, verified: false });
+      }
+      notifyMockAuth(session);
+      return { user: session.user, error: null };
+    }
+    return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
+  },
   async requestAdminEmailOtp(email) {
     // DUMMY: Mock admin email for Demo Mode only
     if (email.trim().toLowerCase() === 'admin@example.com') {
@@ -258,6 +277,38 @@ const realAuthImpl = {
       callback({ user, role: USER_ROLES.ADMIN });
     });
     return () => subscription.unsubscribe();
+  },
+  async adminSignIn(email, password, captchaToken) {
+    if (!supabaseClient) return { user: null, error: { message: 'Supabase not configured.' } };
+    const normalized = String(email || '').trim().toLowerCase();
+    recordAdminLoginAt();
+    recordAdminEmailOtpVerified();
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: normalized,
+      password,
+      options: captchaToken ? { captchaToken } : undefined,
+    });
+    if (error || !data?.user) {
+      clearAdminLoginAt();
+      clearAdminEmailOtpVerified();
+      return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
+    }
+    const { data: profile, error: profileErr } = await supabaseClient
+      .from('profiles')
+      .select('role')
+      .eq('id', data.user.id)
+      .maybeSingle();
+
+    if (profileErr || profile?.role !== USER_ROLES.ADMIN) {
+      await supabaseClient.auth.signOut();
+      clearAdminLoginAt();
+      clearAdminEmailOtpVerified();
+      return { user: null, error: { message: GENERIC_LOGIN_ERROR } };
+    }
+
+    recordAdminLoginAt();
+    recordAdminEmailOtpVerified();
+    return { user: data.user, error: null };
   },
   async requestAdminEmailOtp(email, captchaToken) {
     if (!supabaseClient) return { user: null, error: { message: 'Supabase not configured.' } };
