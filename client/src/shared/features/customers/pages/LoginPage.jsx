@@ -105,6 +105,7 @@ export default function LoginPage() {
               className="inline-flex items-center min-w-0 text-[#FAF8F3]"
             >
               <BrandLogo
+                lightBadge
                 logoUrl={settings.logo_url}
                 businessName={settings.business_name}
                 className="h-9 sm:h-10 w-auto object-contain shrink-0"

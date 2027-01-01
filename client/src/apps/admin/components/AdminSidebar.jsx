@@ -57,6 +57,7 @@ export function AdminSidebar({ children }) {
               className="mb-6 inline-flex items-center min-w-0 text-[#FAF8F3]"
             >
               <BrandLogo
+                lightBadge
                 logoUrl={settings.logo_url}
                 businessName={settings.short_name || settings.business_name}
                 className="h-8 w-auto object-contain shrink-0"
@@ -108,6 +109,7 @@ export function AdminSidebar({ children }) {
                 className="inline-flex items-center min-h-[44px] min-w-0 text-[#FAF8F3]"
               >
                 <BrandLogo
+                  lightBadge
                   logoUrl={settings.logo_url}
                   businessName={settings.short_name || settings.business_name}
                   className="h-8 w-auto object-contain shrink-0"
