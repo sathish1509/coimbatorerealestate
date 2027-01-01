@@ -209,7 +209,7 @@ const realAuthImpl = {
     const user = data?.session?.user || null;
     if (!user) return { user: null, role: null };
 
-    if (isAdminSessionExpired() || !isAdminEmailOtpVerified()) {
+    if (isAdminSessionExpired()) {
       await supabaseClient.auth.signOut();
       clearAdminLoginAt();
       clearAdminEmailOtpVerified();
@@ -251,6 +251,10 @@ const realAuthImpl = {
         return;
       }
 
+      if (_event === 'SIGNED_IN') {
+        recordAdminLoginAt();
+        recordAdminEmailOtpVerified();
+      }
       callback({ user, role: USER_ROLES.ADMIN });
     });
     return () => subscription.unsubscribe();
@@ -263,10 +267,13 @@ const realAuthImpl = {
     }
     clearAdminEmailOtpVerified();
 
+    const redirectTo =
+      typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined;
     const { error: otpErr } = await supabaseClient.auth.signInWithOtp({
       email: normalized,
       options: {
         shouldCreateUser: false,
+        ...(redirectTo ? { emailRedirectTo: redirectTo } : {}),
         ...(captchaToken ? { captchaToken } : {}),
       },
     });

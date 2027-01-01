@@ -146,7 +146,7 @@ export default function AdminLoginPage() {
               </div>
             </div>
             <div className="text-sm text-[#5E6A64] -mt-2">
-              Admin sign in — we will send a 6-digit code to your authorized email.
+              Admin sign in — we will email a 1-click sign-in link to your authorized admin email.
             </div>
 
             {errorMsg && (
@@ -179,7 +179,7 @@ export default function AdminLoginPage() {
               disabled={submitting || !email.trim() || (!IS_MOCK_MODE && !turnstileToken)}
               className="min-h-[44px] w-full rounded-full bg-[#12332A] text-[#FAF8F3] font-semibold text-sm py-3.5 px-6 disabled:opacity-60 cursor-pointer"
             >
-              {submitting ? 'Sending code...' : 'Send code'}
+              {submitting ? 'Sending link...' : 'Send sign-in link'}
             </button>
 
             {PUBLIC_SITE_URL && (
@@ -204,9 +204,9 @@ export default function AdminLoginPage() {
               />
             </div>
             <div className="space-y-1">
-              <h1 className="font-serif text-2xl font-medium text-[#1B1F1D]">Enter email code</h1>
+              <h1 className="font-serif text-2xl font-medium text-[#1B1F1D]">Check your email</h1>
               <p className="text-xs text-[#5E6A64] leading-relaxed">
-                We sent a 6-digit verification code to <strong className="text-[#1B1F1D]">{email}</strong>.
+                We sent a sign-in link to <strong className="text-[#1B1F1D]">{email}</strong>. Click <strong>Sign in</strong> in your email to open the Admin Dashboard — or enter a 6-digit code below if your email shows one.
                 {IS_MOCK_MODE && (
                   <span className="block mt-1 text-[#7A5C1E] bg-[#F3E9D2] px-2 py-1 rounded">
                     Demo mode: enter <strong>123456</strong>
